@@ -233,8 +233,19 @@ Write-Host ''
 if ($Headless) {
   $logDir = Join-Path $apiDir 'logs'
   if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir -Force | Out-Null }
-  $tunnelLog = Join-Path $logDir 'tunnel.log'
-  & $cloudflared @cfArgs *>> $tunnelLog
+  $tunnelOutLog = Join-Path $logDir 'tunnel.log'
+  $tunnelErrLog = Join-Path $logDir 'tunnel.err.log'
+  $cfProc = Start-Process `
+    -FilePath $cloudflared `
+    -ArgumentList $cfArgs `
+    -WorkingDirectory $rootDir `
+    -WindowStyle Hidden `
+    -RedirectStandardOutput $tunnelOutLog `
+    -RedirectStandardError $tunnelErrLog `
+    -PassThru `
+    -Wait
+  exit $cfProc.ExitCode
 } else {
+  $ErrorActionPreference = 'Continue'
   & $cloudflared @cfArgs
 }

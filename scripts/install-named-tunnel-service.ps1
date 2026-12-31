@@ -118,6 +118,7 @@ $settings = New-ScheduledTaskSettingsSet `
   -RestartInterval (New-TimeSpan -Minutes 1) `
   -ExecutionTimeLimit ([TimeSpan]::Zero) `
   -MultipleInstances IgnoreNew
+$settings.Priority = 4
 
 Register-ScheduledTask `
   -TaskName $taskName `
