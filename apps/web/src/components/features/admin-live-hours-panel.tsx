@@ -119,7 +119,7 @@ export function AdminLiveHoursPanel() {
   return (
     <div className="space-y-5 min-w-0">
       {/* Filter Controls Card */}
-      <div className="rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-5 shadow-[0_8px_28px_rgba(17,19,24,0.04)] min-w-0 overflow-hidden space-y-3.5 sm:space-y-4">
+      <div className="rounded-2xl sm:rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-5 shadow-[0_8px_28px_rgba(17,19,24,0.04)] min-w-0 overflow-hidden space-y-3.5 sm:space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Tabs
             value={period}
@@ -270,7 +270,7 @@ export function AdminLiveHoursPanel() {
             isPlaceholderData && 'opacity-70',
           )}
         >
-          <div className="rounded-3xl bg-[#EEF2FF] border border-indigo-200/60 p-3.5 sm:p-5 space-y-1.5 sm:space-y-2 min-w-0">
+          <div className="rounded-2xl sm:rounded-3xl bg-[#EEF2FF] border border-indigo-200/60 p-3.5 sm:p-5 space-y-1.5 sm:space-y-2 min-w-0">
             <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-bold text-indigo-900/75">
               <span className="truncate">Tổng giờ LIVE</span>
               <Clock className="h-4 w-4 shrink-0 text-indigo-600" />
@@ -283,7 +283,7 @@ export function AdminLiveHoursPanel() {
             </p>
           </div>
 
-          <div className="rounded-3xl bg-[#ECFDF5] border border-emerald-200/60 p-3.5 sm:p-5 space-y-1.5 sm:space-y-2 min-w-0">
+          <div className="rounded-2xl sm:rounded-3xl bg-[#ECFDF5] border border-emerald-200/60 p-3.5 sm:p-5 space-y-1.5 sm:space-y-2 min-w-0">
             <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-bold text-emerald-900/75">
               <span className="truncate">Tổng số phiên</span>
               <Flame className="h-4 w-4 shrink-0 text-emerald-600" />
@@ -296,7 +296,7 @@ export function AdminLiveHoursPanel() {
             </p>
           </div>
 
-          <div className="rounded-3xl bg-[#FFF7ED] border border-amber-200/70 p-3.5 sm:p-5 space-y-1.5 sm:space-y-2 min-w-0">
+          <div className="rounded-2xl sm:rounded-3xl bg-[#FFF7ED] border border-amber-200/70 p-3.5 sm:p-5 space-y-1.5 sm:space-y-2 min-w-0">
             <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-bold text-amber-900/75">
               <span className="truncate">TB / Thí sinh</span>
               <Users className="h-4 w-4 shrink-0 text-amber-600" />
@@ -309,7 +309,7 @@ export function AdminLiveHoursPanel() {
             </p>
           </div>
 
-          <div className="rounded-3xl bg-[#F0F9FF] border border-sky-200/60 p-3.5 sm:p-5 space-y-1.5 sm:space-y-2 min-w-0">
+          <div className="rounded-2xl sm:rounded-3xl bg-[#F0F9FF] border border-sky-200/60 p-3.5 sm:p-5 space-y-1.5 sm:space-y-2 min-w-0">
             <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-bold text-sky-900/75">
               <span className="truncate">Giờ cao điểm</span>
               <Sparkles className="h-4 w-4 shrink-0 text-sky-600" />
@@ -326,7 +326,7 @@ export function AdminLiveHoursPanel() {
 
       {/* Top Award Podiums: Giải Thời Lượng & Giải Số Lượng */}
       <div className="grid gap-4 lg:grid-cols-2 min-w-0">
-        <div className="rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-5 shadow-[0_8px_28px_rgba(17,19,24,0.04)] min-w-0 overflow-hidden space-y-3">
+        <div className="rounded-2xl sm:rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-5 shadow-[0_8px_28px_rgba(17,19,24,0.04)] min-w-0 overflow-hidden space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-extrabold text-[#111318] flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
@@ -380,7 +380,7 @@ export function AdminLiveHoursPanel() {
           )}
         </div>
 
-        <div className="rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-5 shadow-[0_8px_28px_rgba(17,19,24,0.04)] min-w-0 overflow-hidden space-y-3">
+        <div className="rounded-2xl sm:rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-5 shadow-[0_8px_28px_rgba(17,19,24,0.04)] min-w-0 overflow-hidden space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-extrabold text-[#111318] flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
@@ -436,7 +436,7 @@ export function AdminLiveHoursPanel() {
       </div>
 
       {/* Distribution Bar Chart: 24-Hour (00h..23h) OR Weekly (T2..CN) */}
-      <div className="rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] min-w-0 overflow-hidden space-y-4">
+      <div className="rounded-2xl sm:rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] min-w-0 overflow-hidden space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-base font-bold text-[#111318]">
@@ -524,7 +524,7 @@ export function AdminLiveHoursPanel() {
       </div>
 
       {/* Per-User Detailed Live Hours Breakdown (Mobile Cards + Desktop Table) */}
-      <div className="rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] min-w-0 overflow-hidden space-y-4">
+      <div className="rounded-2xl sm:rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] min-w-0 overflow-hidden space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-base font-bold text-[#111318]">

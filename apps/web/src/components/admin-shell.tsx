@@ -213,7 +213,7 @@ export function AdminShell({
             <div className="flex items-center gap-2 shrink-0">
               <Link
                 href="/submit"
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-bold text-slate-700 shadow-xs border border-slate-200/80 hover:bg-slate-50 transition-colors"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl sm:rounded-full bg-white px-3.5 text-xs font-bold text-slate-700 shadow-xs border border-slate-200/80 hover:bg-slate-50 transition-colors"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Trang thí sinh</span>
@@ -223,7 +223,7 @@ export function AdminShell({
               <Link
                 href="/admin/review"
                 aria-label="Hàng đợi chờ duyệt"
-                className="relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-700 shadow-xs border border-slate-200/80 hover:bg-slate-50 transition-colors"
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl sm:rounded-full bg-white text-slate-700 shadow-xs border border-slate-200/80 hover:bg-slate-50 transition-colors"
               >
                 <Bell className="h-4 w-4" />
                 {pendingCount > 0 && (
@@ -342,7 +342,7 @@ export function AdminShell({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 20, scale: 0.97 }}
               transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              className="absolute inset-x-3 bottom-[84px] mx-auto max-w-md rounded-[28px] border border-slate-200/90 bg-white/98 p-4 shadow-[0_20px_50px_rgba(17,19,24,0.22)] backdrop-blur-xl space-y-3"
+              className="absolute inset-x-3 bottom-[84px] mx-auto max-w-md rounded-2xl border border-slate-200/90 bg-white/98 p-4 shadow-[0_20px_50px_rgba(17,19,24,0.22)] backdrop-blur-xl space-y-3"
               style={{
                 marginBottom: 'env(safe-area-inset-bottom, 0px)',
               }}
@@ -404,7 +404,7 @@ export function AdminShell({
                         }
                       }}
                       className={cn(
-                        'flex min-h-[56px] items-center justify-between gap-3 rounded-2xl border p-3 transition-all active:scale-[0.98]',
+                        'flex min-h-[56px] items-center justify-between gap-3 rounded-xl border p-3 transition-all active:scale-[0.98]',
                         active
                           ? 'border-[#111318] bg-[#111318] text-white'
                           : 'border-slate-200/80 bg-slate-50/80 text-[#111318] hover:bg-slate-100',
@@ -449,7 +449,7 @@ export function AdminShell({
                     setMoreMenuOpen(false);
                     handleLogout();
                   }}
-                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50/80 px-4 text-xs font-extrabold text-rose-700 hover:bg-rose-100 active:scale-[0.98] transition-all"
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50/80 px-4 text-xs font-extrabold text-rose-700 hover:bg-rose-100 active:scale-[0.98] transition-all"
                 >
                   <LogOut className="h-4 w-4" />
                   Đăng xuất tài khoản
@@ -467,7 +467,7 @@ export function AdminShell({
           className="fixed inset-x-3 bottom-3 z-50 lg:hidden"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
-          <div className="mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[26px] border border-slate-200/85 bg-white/95 p-1.5 shadow-[0_14px_38px_rgba(17,19,24,0.16)] backdrop-blur-xl">
+          <div className="mx-auto grid max-w-md grid-cols-5 gap-1 rounded-2xl border border-slate-200/85 bg-white/95 p-1.5 shadow-[0_12px_32px_rgba(17,19,24,0.14)] backdrop-blur-xl">
             {MOBILE_PRIMARY_NAV.map((item) => {
               const Icon = item.icon;
               const active = !moreMenuOpen && activePathname === item.href;
@@ -481,7 +481,7 @@ export function AdminShell({
                     setPendingHref(item.href);
                   }}
                   className={cn(
-                    'relative flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-[20px] px-1 text-[10.5px] font-bold transition-colors active:scale-95',
+                    'relative flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10.5px] font-bold transition-colors active:scale-95',
                     active
                       ? 'text-white'
                       : 'text-slate-500 hover:text-[#111318]',
@@ -496,7 +496,7 @@ export function AdminShell({
                         damping: 32,
                         mass: 0.72,
                       }}
-                      className="absolute inset-0 rounded-[20px] bg-[#111318] shadow-sm"
+                      className="absolute inset-0 rounded-xl bg-[#111318] shadow-sm"
                     />
                   )}
                   <span className="relative z-10 flex items-center justify-center">
@@ -528,7 +528,7 @@ export function AdminShell({
               aria-expanded={moreMenuOpen}
               onClick={() => setMoreMenuOpen((v) => !v)}
               className={cn(
-                'relative flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-[20px] px-1 text-[10.5px] font-bold transition-colors active:scale-95 cursor-pointer',
+                'relative flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10.5px] font-bold transition-colors active:scale-95 cursor-pointer',
                 isMoreRouteActive
                   ? 'text-white'
                   : 'text-slate-500 hover:text-[#111318]',
@@ -543,7 +543,7 @@ export function AdminShell({
                     damping: 32,
                     mass: 0.72,
                   }}
-                  className="absolute inset-0 rounded-[20px] bg-[#111318] shadow-sm"
+                  className="absolute inset-0 rounded-xl bg-[#111318] shadow-sm"
                 />
               )}
               <span className="relative z-10 flex items-center justify-center">

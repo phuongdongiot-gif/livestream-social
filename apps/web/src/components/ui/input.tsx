@@ -9,7 +9,7 @@ export const Input = React.forwardRef<
     ref={ref}
     type={type}
     className={cn(
-      'flex h-11 w-full rounded-2xl border border-slate-300/80 bg-white/85 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 backdrop-blur-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60 focus-visible:border-[#F05A28] disabled:cursor-not-allowed disabled:opacity-50',
+      'flex h-11 w-full rounded-xl sm:rounded-2xl border border-slate-300/80 bg-white/85 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 backdrop-blur-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60 focus-visible:border-[#F05A28] disabled:cursor-not-allowed disabled:opacity-50',
       className,
     )}
     {...props}
@@ -36,7 +36,7 @@ export function Textarea({
   return (
     <textarea
       className={cn(
-        'flex min-h-[88px] w-full rounded-2xl border border-slate-300/80 bg-white/85 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 backdrop-blur-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60 focus-visible:border-[#F05A28] disabled:cursor-not-allowed disabled:opacity-50',
+        'flex min-h-[88px] w-full rounded-xl sm:rounded-2xl border border-slate-300/80 bg-white/85 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 backdrop-blur-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60 focus-visible:border-[#F05A28] disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       {...props}

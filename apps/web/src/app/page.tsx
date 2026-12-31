@@ -39,7 +39,7 @@ export default function HomePage() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35 }}
-            className="lg:col-span-8 pop-card-marigold relative overflow-hidden rounded-[30px] p-6 sm:p-9 flex flex-col justify-between min-h-[320px]"
+            className="lg:col-span-8 pop-card-marigold relative overflow-hidden rounded-2xl sm:rounded-[28px] p-5 sm:p-9 flex flex-col justify-between min-h-[300px] sm:min-h-[320px]"
           >
             {/* Playful top sticker pills */}
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -56,7 +56,7 @@ export default function HomePage() {
             <div className="my-4 sm:my-5 space-y-3">
               <h1 className="text-3xl sm:text-6xl font-black uppercase tracking-tight text-[#4E1313] leading-[1.02] sm:leading-[0.98]">
                 BÙNG NỔ{' '}
-                <span className="inline-block rounded-2xl bg-[#FFF9F0] px-2.5 sm:px-3 py-0.5 text-[#4E1313] shadow-xs">
+                <span className="inline-block rounded-xl sm:rounded-2xl bg-[#FFF9F0] px-2.5 sm:px-3 py-0.5 text-[#4E1313] shadow-xs">
                   LIVE
                 </span>{' '}
                 RINH QUÀ LỚN!
@@ -70,7 +70,7 @@ export default function HomePage() {
             <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
               <Link
                 href={user ? '/submit' : '/register'}
-                className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[#4E1313] px-6 text-sm font-black text-[#FFF9F0] shadow-md hover:bg-[#6A1B1B] active:scale-[0.98] transition-all"
+                className="inline-flex min-h-[48px] sm:min-h-[50px] items-center justify-center gap-2 rounded-xl sm:rounded-full bg-[#4E1313] px-6 text-sm font-black text-[#FFF9F0] shadow-md hover:bg-[#6A1B1B] active:scale-[0.98] transition-all"
               >
                 <UploadCloud className="h-4 w-4 text-[#FFA928]" />
                 {user ? 'Nộp bài LIVE ngay' : 'Đăng ký tham gia'}
@@ -78,7 +78,7 @@ export default function HomePage() {
               </Link>
               <Link
                 href="/leaderboard"
-                className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[#FFF9F0] px-5 text-sm font-black text-[#4E1313] border-2 border-[#4E1313]/15 hover:bg-white active:scale-[0.98] transition-all"
+                className="inline-flex min-h-[48px] sm:min-h-[50px] items-center justify-center gap-2 rounded-xl sm:rounded-full bg-[#FFF9F0] px-5 text-sm font-black text-[#4E1313] border-2 border-[#4E1313]/15 hover:bg-white active:scale-[0.98] transition-all"
               >
                 <Trophy className="h-4 w-4 text-[#FFA928]" />
                 Bảng xếp hạng
@@ -93,7 +93,7 @@ export default function HomePage() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, delay: 0.08 }}
-              className="col-span-2 lg:col-span-1 pop-card-espresso rounded-[28px] p-5 sm:p-6 flex flex-col justify-between gap-4"
+              className="col-span-2 lg:col-span-1 pop-card-espresso rounded-2xl sm:rounded-[26px] p-5 sm:p-6 flex flex-col justify-between gap-4"
             >
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFA928] px-3 py-1 text-[11px] font-black text-[#4E1313]">
@@ -127,7 +127,7 @@ export default function HomePage() {
 
             {/* Twin Mini Pop Tiles (Pink + Aqua) */}
             <div className="col-span-2 lg:col-span-1 grid grid-cols-2 gap-4">
-              <div className="pop-card-pink rounded-[26px] p-4 flex flex-col justify-between min-h-[116px]">
+              <div className="pop-card-pink rounded-2xl sm:rounded-[24px] p-4 flex flex-col justify-between min-h-[116px]">
                 <div className="flex items-center justify-between">
                   <Clock className="h-5 w-5 text-[#4E1313]" />
                   <span className="rounded-full bg-[#FFF9F0] px-2.5 py-0.5 text-[11px] font-black text-[#4E1313] tabular-nums">
@@ -144,7 +144,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="pop-card-aqua rounded-[26px] p-4 flex flex-col justify-between min-h-[116px]">
+              <div className="pop-card-aqua rounded-2xl sm:rounded-[24px] p-4 flex flex-col justify-between min-h-[116px]">
                 <div className="flex items-center justify-between">
                   <ShieldCheck className="h-5 w-5 text-[#4E1313]" />
                   <span className="rounded-full bg-[#FFF9F0] px-2.5 py-0.5 text-[11px] font-black text-[#4E1313] tabular-nums">
@@ -166,7 +166,7 @@ export default function HomePage() {
 
         {/* 3 Playful Step Cards */}
         <section className="grid gap-4 sm:grid-cols-3">
-          <div className="pop-card rounded-[26px] p-5 space-y-2.5">
+          <div className="pop-card rounded-2xl sm:rounded-[24px] p-5 space-y-2.5">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-[#FFA928] text-sm font-black text-[#4E1313]">
               01
             </span>
@@ -178,7 +178,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="pop-card rounded-[26px] p-5 space-y-2.5">
+          <div className="pop-card rounded-2xl sm:rounded-[24px] p-5 space-y-2.5">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-[#FF9EC9] text-sm font-black text-[#4E1313]">
               02
             </span>
@@ -190,7 +190,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="pop-card rounded-[26px] p-5 space-y-2.5">
+          <div className="pop-card rounded-2xl sm:rounded-[24px] p-5 space-y-2.5">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-[#9CE2EB] text-sm font-black text-[#4E1313]">
               03
             </span>
@@ -231,7 +231,7 @@ export default function HomePage() {
               {previewLeaders.map((entry) => (
                 <div
                   key={entry.userId}
-                  className="pop-card rounded-[26px] p-5 flex items-center justify-between gap-3"
+                  className="pop-card rounded-2xl sm:rounded-[24px] p-5 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div

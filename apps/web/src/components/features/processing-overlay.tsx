@@ -46,7 +46,7 @@ export function ProcessingOverlay({
       role="status"
       aria-live="polite"
     >
-      <div className="w-full max-w-md rounded-[28px] glass-surface-strong p-6 shadow-2xl space-y-5">
+      <div className="w-full max-w-md rounded-2xl sm:rounded-[26px] glass-surface-strong p-5 sm:p-6 shadow-2xl space-y-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F05A28]/12 text-[#F05A28]">

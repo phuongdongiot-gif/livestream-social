@@ -348,7 +348,7 @@ export default function AdminSubmissionsPage() {
         </div>
 
         {/* Dashboard-Style Airy White Filter Card (Collapsible Extra Filters on Mobile) */}
-        <section className="admin-card rounded-[28px] p-4 sm:p-6 space-y-3 sm:space-y-0">
+        <section className="admin-card rounded-2xl sm:rounded-[28px] p-4 sm:p-6 space-y-3 sm:space-y-0">
           {/* Mobile Search + Compact Filter Drawer Toggle */}
           <div className="flex items-center gap-2 sm:hidden">
             <div className="relative flex flex-1 items-center">
@@ -518,7 +518,7 @@ export default function AdminSubmissionsPage() {
           <AdminSubmissionsSkeleton />
         ) : !data || visibleItems.length === 0 ? (
           <EmptyState
-            className="admin-card rounded-[28px]"
+            className="admin-card rounded-2xl sm:rounded-[28px]"
             icon={<Search className="h-6 w-6 text-[#111318]" />}
             title="Không tìm thấy bài nộp phù hợp"
             description="Thử thay đổi bộ lọc trạng thái, nền tảng hoặc khoảng thời gian."
@@ -559,7 +559,7 @@ export default function AdminSubmissionsPage() {
                 columns={columns}
                 data={visibleItems}
                 getRowId={(row) => row.id}
-                className="admin-card rounded-[28px]"
+                className="admin-card rounded-2xl sm:rounded-[28px]"
               />
             </div>
 
@@ -570,7 +570,7 @@ export default function AdminSubmissionsPage() {
                   <div
                     key={item.id}
                     className={cn(
-                      'admin-card rounded-[24px] p-4 space-y-3 transition-all',
+                      'admin-card rounded-2xl p-4 space-y-3 transition-all',
                       checked && 'ring-2 ring-[#111318] bg-[#F8FAFF]',
                     )}
                   >

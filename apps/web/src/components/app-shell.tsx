@@ -99,7 +99,7 @@ export function AppShell({
       <RouteProgressBar active={isNavigating} variant="contestant" />
       {/* Playful Wuffi-style Top Header */}
       <header className="sticky top-0 z-40 px-3 sm:px-6 pt-2.5 sm:pt-3 pb-2">
-        <div className="mx-auto flex h-13 sm:h-14 max-w-6xl items-center justify-between gap-2.5 sm:gap-3 rounded-full border-2 border-[#4E1313]/10 bg-white/92 px-2.5 sm:px-4 backdrop-blur-md shadow-[0_8px_24px_rgba(78,19,19,0.06)]">
+        <div className="mx-auto flex h-13 sm:h-14 max-w-6xl items-center justify-between gap-2.5 sm:gap-3 rounded-2xl md:rounded-full border-2 border-[#4E1313]/10 bg-white/92 px-2.5 sm:px-4 backdrop-blur-md shadow-[0_8px_24px_rgba(78,19,19,0.06)]">
           {/* Playful Brand Mark */}
           <Link
             href="/"
@@ -167,7 +167,7 @@ export function AppShell({
                 {user.role === UserRole.ADMIN && (
                   <Link
                     href="/admin"
-                    className="md:hidden inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#FF9EC9] px-3 text-xs font-extrabold text-[#4E1313] active:scale-95 transition-transform"
+                    className="md:hidden inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-[#FF9EC9] px-3 text-xs font-extrabold text-[#4E1313] active:scale-95 transition-transform"
                   >
                     <ShieldCheck className="h-3.5 w-3.5" />
                     Admin
@@ -213,7 +213,7 @@ export function AppShell({
                 </Link>
                 <Link
                   href="/register"
-                  className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#4E1313] px-4 text-xs font-extrabold text-[#FFF9F0] shadow-xs hover:bg-[#6A1B1B] active:scale-95 transition-all"
+                  className="inline-flex min-h-[38px] sm:min-h-[40px] items-center justify-center rounded-xl md:rounded-full bg-[#4E1313] px-4 text-xs font-extrabold text-[#FFF9F0] shadow-xs hover:bg-[#6A1B1B] active:scale-95 transition-all"
                 >
                   Đăng ký
                 </Link>
@@ -236,7 +236,7 @@ export function AppShell({
       {/* Mobile Tactile Floating Dock (Deep Espresso + Spring Marigold Active Pill + Safe Area) */}
       <LayoutGroup id="wuffi-mobile-dock-group">
         <nav
-          className="fixed inset-x-3 z-40 rounded-full bg-[#4E1313] p-1.5 shadow-[0_14px_32px_rgba(78,19,19,0.32)] md:hidden"
+          className="fixed inset-x-3 z-40 rounded-2xl bg-[#4E1313] p-1.5 shadow-[0_12px_28px_rgba(78,19,19,0.3)] md:hidden"
           style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
           aria-label="Điều hướng di động"
         >
@@ -252,7 +252,7 @@ export function AppShell({
                   prefetch={false}
                   onClick={() => handleNavClick(item.href, targetHref)}
                   className={cn(
-                    'relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-extrabold transition-colors active:scale-95',
+                    'relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-extrabold transition-colors active:scale-95',
                     active
                       ? 'text-[#4E1313]'
                       : 'text-[#FFF9F0]/80 hover:text-[#FFF9F0]',
@@ -267,7 +267,7 @@ export function AppShell({
                         damping: 30,
                         mass: 0.75,
                       }}
-                      className="absolute inset-0 rounded-full bg-[#FFA928] shadow-xs"
+                      className="absolute inset-0 rounded-xl bg-[#FFA928] shadow-xs"
                     />
                   )}
                   <Icon className="relative z-10 h-4 w-4 stroke-[2.4]" />

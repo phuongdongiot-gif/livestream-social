@@ -21,7 +21,7 @@ export function AdminDashboardSkeleton() {
       {/* 2-Column Asymmetric Bento */}
       <div className="grid gap-5 xl:grid-cols-12 items-start">
         {/* Left: Recent Sessions Pastel Cards */}
-        <div className="xl:col-span-4 admin-card rounded-[28px] p-5 sm:p-6 space-y-4">
+        <div className="xl:col-span-4 admin-card rounded-2xl sm:rounded-[28px] p-5 sm:p-6 space-y-4">
           <div className="flex items-start justify-between">
             <div className="space-y-2">
               <Skeleton className="h-5 w-36 rounded-lg" />
@@ -52,7 +52,7 @@ export function AdminDashboardSkeleton() {
 
         {/* Right: Performance Chart + Bottom Split */}
         <div className="xl:col-span-8 space-y-5">
-          <div className="admin-card rounded-[28px] p-5 sm:p-6 space-y-4">
+          <div className="admin-card rounded-2xl sm:rounded-[28px] p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-2">
                 <Skeleton className="h-5 w-40 rounded-lg" />
@@ -75,7 +75,7 @@ export function AdminDashboardSkeleton() {
             {[0, 1].map((col) => (
               <div
                 key={col}
-                className="admin-card rounded-[28px] p-5 sm:p-6 space-y-4"
+                className="admin-card rounded-2xl sm:rounded-[28px] p-5 sm:p-6 space-y-4"
               >
                 <div className="flex items-start justify-between">
                   <div className="space-y-2">
@@ -115,7 +115,7 @@ export function AdminReviewSkeleton() {
       </div>
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-7 space-y-5">
-          <div className="admin-card rounded-[26px] p-5 space-y-4">
+          <div className="admin-card rounded-2xl sm:rounded-[26px] p-5 space-y-4">
             <div className="flex justify-between">
               <Skeleton className="h-5 w-52 rounded-lg" />
               <Skeleton className="h-6 w-20 rounded-full" />
@@ -128,7 +128,7 @@ export function AdminReviewSkeleton() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {[0, 1].map((i) => (
-              <div key={i} className="admin-card rounded-[26px] overflow-hidden">
+              <div key={i} className="admin-card rounded-2xl sm:rounded-[26px] overflow-hidden">
                 <div className="flex justify-between p-4 border-b border-slate-100">
                   <Skeleton className="h-4 w-32 rounded-lg" />
                   <Skeleton className="h-4 w-16 rounded-lg" />
@@ -138,7 +138,7 @@ export function AdminReviewSkeleton() {
             ))}
           </div>
         </div>
-        <div className="lg:col-span-5 admin-card rounded-[26px] p-6 space-y-5">
+        <div className="lg:col-span-5 admin-card rounded-2xl sm:rounded-[26px] p-6 space-y-5">
           <div className="flex justify-between">
             <div className="space-y-2">
               <Skeleton className="h-5 w-40 rounded-lg" />
@@ -165,7 +165,7 @@ export function AdminReviewSkeleton() {
 export function AdminSubmissionsSkeleton() {
   return (
     <div className="space-y-3" aria-label="Đang tải danh sách bài nộp">
-      <div className="hidden md:block admin-card rounded-[26px] p-5 space-y-3">
+      <div className="hidden md:block admin-card rounded-2xl sm:rounded-[26px] p-5 space-y-3">
         <Skeleton className="h-10 w-full rounded-xl" />
         {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className="grid grid-cols-7 gap-3 py-2">
@@ -180,7 +180,7 @@ export function AdminSubmissionsSkeleton() {
       </div>
       <div className="space-y-3 md:hidden">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="admin-card rounded-[24px] p-4 space-y-3">
+          <div key={i} className="admin-card rounded-2xl sm:rounded-[24px] p-4 space-y-3">
             <div className="flex justify-between">
               <Skeleton className="h-5 w-32 rounded-lg" />
               <Skeleton className="h-5 w-16 rounded-full" />
@@ -197,7 +197,7 @@ export function AdminSubmissionsSkeleton() {
 export function AdminSettingsSkeleton() {
   return (
     <div
-      className="admin-card rounded-[28px] p-6 space-y-6"
+      className="admin-card rounded-2xl sm:rounded-[28px] p-6 space-y-6"
       aria-label="Đang tải cấu hình thể lệ"
     >
       <div className="space-y-2">
@@ -233,7 +233,7 @@ export function LeaderboardSkeleton() {
         {[0, 1, 2].map((i) => (
           <div
             key={i}
-            className="pop-card rounded-[28px] p-5 space-y-4 flex flex-col items-center"
+            className="pop-card rounded-2xl sm:rounded-[28px] p-5 space-y-4 flex flex-col items-center"
           >
             <Skeleton tone="contestant" className="h-12 w-12 rounded-2xl" />
             <Skeleton tone="contestant" className="h-4 w-32 rounded-full" />
@@ -246,7 +246,7 @@ export function LeaderboardSkeleton() {
           </div>
         ))}
       </div>
-      <div className="pop-card rounded-[26px] p-5 space-y-3">
+      <div className="pop-card rounded-2xl sm:rounded-[26px] p-5 space-y-3">
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="flex items-center justify-between gap-3 py-1.5">
             <div className="flex items-center gap-3">
@@ -271,7 +271,7 @@ export function MySubmissionsSkeleton() {
       aria-label="Đang tải lịch sử bài nộp"
     >
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="pop-card rounded-[26px] p-5 space-y-3.5">
+        <div key={i} className="pop-card rounded-2xl sm:rounded-[26px] p-5 space-y-3.5">
           <div className="flex items-center justify-between">
             <Skeleton tone="contestant" className="h-6 w-20 rounded-full" />
             <Skeleton tone="contestant" className="h-6 w-20 rounded-full" />
@@ -295,7 +295,7 @@ export function SubmitPageSkeleton() {
       aria-label="Đang tải biểu mẫu nộp bài"
     >
       <div className="lg:col-span-4 space-y-4">
-        <div className="pop-card rounded-[28px] p-6 space-y-4">
+        <div className="pop-card rounded-2xl sm:rounded-[28px] p-6 space-y-4">
           <Skeleton tone="contestant" className="h-5 w-32 rounded-full" />
           <Skeleton tone="contestant" className="h-8 w-52 rounded-xl" />
           <Skeleton tone="contestant" className="h-5 w-full rounded-full" />
@@ -305,7 +305,7 @@ export function SubmitPageSkeleton() {
             <Skeleton tone="contestant" className="h-8 rounded-full" />
           </div>
         </div>
-        <div className="pop-card rounded-[26px] p-5 space-y-3">
+        <div className="pop-card rounded-2xl sm:rounded-[26px] p-5 space-y-3">
           <Skeleton tone="contestant" className="h-5 w-40 rounded-lg" />
           <Skeleton tone="contestant" className="h-4 w-full rounded-full" />
           <Skeleton tone="contestant" className="h-4 w-5/6 rounded-full" />
@@ -313,7 +313,7 @@ export function SubmitPageSkeleton() {
         </div>
       </div>
 
-      <div className="lg:col-span-8 pop-card rounded-[28px] p-6 space-y-5">
+      <div className="lg:col-span-8 pop-card rounded-2xl sm:rounded-[28px] p-6 space-y-5">
         <div className="space-y-2">
           <Skeleton tone="contestant" className="h-6 w-56 rounded-xl" />
           <Skeleton tone="contestant" className="h-4 w-72 rounded-full" />
@@ -324,8 +324,8 @@ export function SubmitPageSkeleton() {
         </div>
         <Skeleton tone="contestant" className="h-11 w-full rounded-2xl" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Skeleton tone="contestant" className="h-56 rounded-[24px]" />
-          <Skeleton tone="contestant" className="h-56 rounded-[24px]" />
+          <Skeleton tone="contestant" className="h-56 rounded-2xl sm:rounded-[24px]" />
+          <Skeleton tone="contestant" className="h-56 rounded-2xl sm:rounded-[24px]" />
         </div>
         <Skeleton tone="contestant" className="h-14 w-full rounded-full" />
       </div>
@@ -336,7 +336,7 @@ export function SubmitPageSkeleton() {
 export function AccountCardSkeleton() {
   return (
     <div
-      className="pop-card rounded-[26px] p-6 space-y-5"
+      className="pop-card rounded-2xl sm:rounded-[26px] p-6 space-y-5"
       aria-label="Đang tải tài khoản"
     >
       <div className="flex items-center justify-between gap-3">

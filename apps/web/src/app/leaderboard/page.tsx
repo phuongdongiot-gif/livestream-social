@@ -387,7 +387,7 @@ export default function LeaderboardPage() {
                     <div
                       key={entry.userId}
                       className={cn(
-                        'rounded-[28px] p-5 text-center space-y-3 transition-transform',
+                        'rounded-2xl sm:rounded-[26px] p-4 sm:p-5 text-center space-y-3 transition-transform',
                         isFirst
                           ? 'order-1 sm:order-2 pop-card-marigold sm:-translate-y-1.5'
                           : isSecond
@@ -501,7 +501,7 @@ export default function LeaderboardPage() {
                 {entries.map((entry) => (
                   <div
                     key={entry.userId}
-                    className="pop-card rounded-[24px] p-4 flex items-center justify-between gap-3"
+                    className="pop-card rounded-2xl p-4 flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#FFA928] text-xs font-black text-[#4E1313] tabular-nums">

@@ -13,7 +13,7 @@ export function GlassCard({
   return (
     <div
       className={cn(
-        'rounded-[24px] transition-all',
+        'rounded-2xl sm:rounded-[24px] transition-all',
         variant === 'frosted' && 'glass-surface text-slate-900',
         variant === 'strong' && 'glass-surface-strong text-slate-900',
         variant === 'sage' && 'sage-surface text-white',

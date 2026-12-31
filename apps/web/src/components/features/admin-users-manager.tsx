@@ -262,7 +262,7 @@ export function AdminUsersManager({ enabled = true }: { enabled?: boolean }) {
     <div className="space-y-5 min-w-0">
       {/* 4 Compact KPI Cards (2x2 on Mobile) */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="rounded-3xl bg-[#EEF2FF] border border-indigo-200/60 p-3.5 sm:p-5 space-y-1.5 min-w-0">
+        <div className="rounded-2xl sm:rounded-3xl bg-[#EEF2FF] border border-indigo-200/60 p-3.5 sm:p-5 space-y-1.5 min-w-0">
           <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-bold text-indigo-900/75">
             <span className="truncate">Tổng tài khoản</span>
             <Users className="h-4 w-4 shrink-0 text-indigo-600" />
@@ -275,7 +275,7 @@ export function AdminUsersManager({ enabled = true }: { enabled?: boolean }) {
           </p>
         </div>
 
-        <div className="rounded-3xl bg-[#ECFDF5] border border-emerald-200/60 p-3.5 sm:p-5 space-y-1.5 min-w-0">
+        <div className="rounded-2xl sm:rounded-3xl bg-[#ECFDF5] border border-emerald-200/60 p-3.5 sm:p-5 space-y-1.5 min-w-0">
           <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-bold text-emerald-900/75">
             <span>Thí sinh (Sales)</span>
             <UserCheck className="h-4 w-4 shrink-0 text-emerald-600" />
@@ -288,7 +288,7 @@ export function AdminUsersManager({ enabled = true }: { enabled?: boolean }) {
           </p>
         </div>
 
-        <div className="rounded-3xl bg-[#FFF7ED] border border-amber-200/70 p-3.5 sm:p-5 space-y-1.5 min-w-0">
+        <div className="rounded-2xl sm:rounded-3xl bg-[#FFF7ED] border border-amber-200/70 p-3.5 sm:p-5 space-y-1.5 min-w-0">
           <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-bold text-amber-900/75">
             <span>Quản trị viên</span>
             <ShieldCheck className="h-4 w-4 shrink-0 text-amber-600" />
@@ -301,7 +301,7 @@ export function AdminUsersManager({ enabled = true }: { enabled?: boolean }) {
           </p>
         </div>
 
-        <div className="rounded-3xl bg-[#F0F9FF] border border-sky-200/60 p-3.5 sm:p-5 space-y-1.5 min-w-0">
+        <div className="rounded-2xl sm:rounded-3xl bg-[#F0F9FF] border border-sky-200/60 p-3.5 sm:p-5 space-y-1.5 min-w-0">
           <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-bold text-sky-900/75">
             <span>Đã nộp bài</span>
             <FileCheck2 className="h-4 w-4 shrink-0 text-sky-600" />
@@ -316,7 +316,7 @@ export function AdminUsersManager({ enabled = true }: { enabled?: boolean }) {
       </div>
 
       {/* Filter & Actions Bar */}
-      <section className="admin-card rounded-[28px] p-4 sm:p-5 space-y-3.5 min-w-0 overflow-hidden">
+      <section className="admin-card rounded-2xl sm:rounded-[28px] p-4 sm:p-5 space-y-3.5 min-w-0 overflow-hidden">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <Tabs
             value={roleFilter}
@@ -399,7 +399,7 @@ export function AdminUsersManager({ enabled = true }: { enabled?: boolean }) {
       </section>
 
       {/* Users List (Mobile Cards + Desktop Table) */}
-      <section className="admin-card rounded-[28px] p-4 sm:p-6 min-w-0 overflow-hidden">
+      <section className="admin-card rounded-2xl sm:rounded-[28px] p-4 sm:p-6 min-w-0 overflow-hidden">
         {isLoading ? (
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, i) => (

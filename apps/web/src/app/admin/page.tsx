@@ -228,7 +228,7 @@ export default function AdminOverviewPage() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
-              className="xl:col-span-4 min-w-0 overflow-hidden admin-card rounded-[28px] p-4 sm:p-6 space-y-4"
+              className="xl:col-span-4 min-w-0 overflow-hidden admin-card rounded-2xl sm:rounded-[28px] p-4 sm:p-6 space-y-4"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -317,7 +317,7 @@ export default function AdminOverviewPage() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.05 }}
-                className="admin-card rounded-[28px] p-4 sm:p-6 space-y-4 min-w-0 overflow-hidden"
+                className="admin-card rounded-2xl sm:rounded-[28px] p-4 sm:p-6 space-y-4 min-w-0 overflow-hidden"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -498,7 +498,7 @@ export default function AdminOverviewPage() {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.35, delay: 0.1 }}
-                  className="admin-card rounded-[28px] p-4 sm:p-6 space-y-5 min-w-0 overflow-hidden"
+                  className="admin-card rounded-2xl sm:rounded-[28px] p-4 sm:p-6 space-y-5 min-w-0 overflow-hidden"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -573,7 +573,7 @@ export default function AdminOverviewPage() {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.35, delay: 0.14 }}
-                  className="admin-card rounded-[28px] p-4 sm:p-6 space-y-5 min-w-0 overflow-hidden"
+                  className="admin-card rounded-2xl sm:rounded-[28px] p-4 sm:p-6 space-y-5 min-w-0 overflow-hidden"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>

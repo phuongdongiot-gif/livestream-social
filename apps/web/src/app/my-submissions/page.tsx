@@ -77,7 +77,7 @@ export default function MySubmissionsPage() {
           </div>
           <Link
             href="/submit"
-            className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#4E1313] px-5 text-sm font-black text-[#FFF9F0] shadow-sm hover:bg-[#6A1B1B] active:scale-[0.98] transition-all"
+            className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-xl sm:rounded-full bg-[#4E1313] px-5 text-sm font-black text-[#FFF9F0] shadow-sm hover:bg-[#6A1B1B] active:scale-[0.98] transition-all"
           >
             <UploadCloud className="h-4 w-4 text-[#FFA928]" />
             Nộp phiên mới
@@ -136,7 +136,7 @@ export default function MySubmissionsPage() {
             action={
               <Link
                 href="/submit"
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-[#FFA928] px-5 text-sm font-black text-[#4E1313] hover:bg-[#F59A14] transition-colors"
+                className="inline-flex h-11 items-center gap-2 rounded-xl sm:rounded-full bg-[#FFA928] px-5 text-sm font-black text-[#4E1313] hover:bg-[#F59A14] transition-colors"
               >
                 <UploadCloud className="h-4 w-4" />
                 Nộp phiên LIVE đầu tiên
@@ -165,7 +165,7 @@ export default function MySubmissionsPage() {
                     setSelected(sub);
                   }
                 }}
-                className="pop-card w-full text-left cursor-pointer rounded-[26px] p-5 space-y-3 transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4E1313]"
+                className="pop-card w-full text-left cursor-pointer rounded-2xl sm:rounded-[24px] p-4 sm:p-5 space-y-3 transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4E1313]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
@@ -198,7 +198,7 @@ export default function MySubmissionsPage() {
                     <Link
                       href={`/submit${sub.sessionSlot ? `?slot=${sub.sessionSlot}` : ''}`}
                       onClick={(e) => e.stopPropagation()}
-                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#4E1313] px-3.5 text-xs font-black text-[#FFA928] hover:bg-[#6A1B1B] transition-colors"
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl sm:rounded-full bg-[#4E1313] px-3.5 text-xs font-black text-[#FFA928] hover:bg-[#6A1B1B] transition-colors"
                     >
                       <UploadCloud className="h-3.5 w-3.5" />
                       Nộp 2 ảnh (B2)

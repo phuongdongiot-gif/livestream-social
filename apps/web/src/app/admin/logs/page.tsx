@@ -307,7 +307,7 @@ export default function AdminLogsPage() {
               data-testid="test-connections-btn"
               onClick={handleTestConnections}
               disabled={testConnectionsMutation.isPending}
-              className="col-span-2 sm:col-span-1 h-11 sm:h-10 rounded-full bg-[#111318] px-4 text-xs font-bold text-white hover:bg-slate-800"
+              className="col-span-2 sm:col-span-1 h-11 sm:h-10 rounded-xl sm:rounded-full bg-[#111318] px-4 text-xs font-bold text-white hover:bg-slate-800"
             >
               <Wifi
                 className={cn(
@@ -324,7 +324,7 @@ export default function AdminLogsPage() {
               variant="outline"
               onClick={handleRefreshAll}
               disabled={overviewFetching}
-              className="h-10 rounded-full bg-white border-slate-200 px-3.5 text-xs font-bold text-[#111318]"
+              className="h-10 rounded-xl sm:rounded-full bg-white border-slate-200 px-3.5 text-xs font-bold text-[#111318]"
             >
               <RefreshCw
                 className={cn('h-3.5 w-3.5', overviewFetching && 'animate-spin')}
@@ -335,7 +335,7 @@ export default function AdminLogsPage() {
               type="button"
               variant="outline"
               onClick={() => setPruneModalDays(30)}
-              className="h-10 rounded-full bg-white border-slate-200 px-3.5 text-xs font-bold text-slate-700"
+              className="h-10 rounded-xl sm:rounded-full bg-white border-slate-200 px-3.5 text-xs font-bold text-slate-700"
             >
               <Trash2 className="h-3.5 w-3.5 shrink-0 text-rose-500" />
               <span className="truncate">Dọn log (&gt;30n)</span>
@@ -348,7 +348,7 @@ export default function AdminLogsPage() {
           <section
             data-testid="connection-diagnostics-panel"
             className={cn(
-              'rounded-3xl border-2 p-5 space-y-4',
+              'rounded-2xl sm:rounded-3xl border-2 p-4 sm:p-5 space-y-4',
               connDiagnostics.overallStatus === 'HEALTHY'
                 ? 'border-emerald-200 bg-emerald-50/60'
                 : connDiagnostics.overallStatus === 'DEGRADED'
@@ -436,7 +436,7 @@ export default function AdminLogsPage() {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             {/* 1. Gemini Calls */}
-            <div className="rounded-3xl bg-[#EEF2FF] border border-indigo-200/60 p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
+            <div className="rounded-2xl sm:rounded-3xl bg-[#EEF2FF] border border-indigo-200/60 p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
               <div className="flex items-center justify-between gap-1.5">
                 <span className="text-[11px] sm:text-xs font-bold text-indigo-900/75 truncate">
                   Lượt gọi Gemini
@@ -458,7 +458,7 @@ export default function AdminLogsPage() {
             </div>
 
             {/* 2. Gemini Tokens */}
-            <div className="rounded-3xl bg-[#ECFDF5] border border-emerald-200/60 p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
+            <div className="rounded-2xl sm:rounded-3xl bg-[#ECFDF5] border border-emerald-200/60 p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
               <div className="flex items-center justify-between gap-1.5">
                 <span className="text-[11px] sm:text-xs font-bold text-emerald-900/75 truncate">
                   Token AI tiêu thụ
@@ -480,7 +480,7 @@ export default function AdminLogsPage() {
             </div>
 
             {/* 3. Estimated Cost & Latency */}
-            <div className="rounded-3xl bg-[#FFF7ED] border border-amber-200/70 p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
+            <div className="rounded-2xl sm:rounded-3xl bg-[#FFF7ED] border border-amber-200/70 p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
               <div className="flex items-center justify-between gap-1.5">
                 <span className="text-[11px] sm:text-xs font-bold text-amber-900/75 truncate">
                   Chi phí AI ước tính
@@ -502,7 +502,7 @@ export default function AdminLogsPage() {
             </div>
 
             {/* 4. Backend API Requests */}
-            <div className="rounded-3xl bg-[#F0F9FF] border border-sky-200/60 p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
+            <div className="rounded-2xl sm:rounded-3xl bg-[#F0F9FF] border border-sky-200/60 p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
               <div className="flex items-center justify-between gap-1.5">
                 <span className="text-[11px] sm:text-xs font-bold text-sky-900/75 truncate">
                   Lưu lượng API
@@ -542,7 +542,7 @@ export default function AdminLogsPage() {
         {guard?.effectivePaused && (
           <div
             data-testid="ai-paused-banner"
-            className="rounded-3xl border-2 border-amber-300 bg-amber-50 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
+            className="rounded-2xl sm:rounded-3xl border-2 border-amber-300 bg-amber-50 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
           >
             <div className="flex items-start gap-3 min-w-0 flex-1">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-500 text-white">
@@ -581,7 +581,7 @@ export default function AdminLogsPage() {
         )}
 
         {/* AI Quota Guard & Auto-Pause Circuit Breaker Settings Card */}
-        <section className="rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] min-w-0 overflow-hidden space-y-5">
+        <section className="rounded-2xl sm:rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] min-w-0 overflow-hidden space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-bold text-[#111318] flex items-center gap-2">
@@ -864,7 +864,7 @@ export default function AdminLogsPage() {
                 type="submit"
                 disabled={updateLimitsMutation.isPending}
                 data-testid="save-ai-limits-btn"
-                className="h-11 sm:h-10 w-full sm:w-auto rounded-full bg-[#111318] px-5 text-xs font-bold text-white hover:bg-slate-800"
+                className="h-11 sm:h-10 w-full sm:w-auto rounded-xl sm:rounded-full bg-[#111318] px-5 text-xs font-bold text-white hover:bg-slate-800"
               >
                 <Save className="h-3.5 w-3.5" />
                 {updateLimitsMutation.isPending
@@ -915,7 +915,7 @@ export default function AdminLogsPage() {
 
         {/* 2-Column Analytics: 14-Day Chart + Top Endpoints */}
         <div className="grid gap-5 lg:grid-cols-12 min-w-0">
-          <div className="lg:col-span-7 min-w-0 overflow-hidden rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] space-y-4">
+          <div className="lg:col-span-7 min-w-0 overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#111318] flex items-center gap-2">
@@ -1016,7 +1016,7 @@ export default function AdminLogsPage() {
           </div>
 
           {/* Top Endpoints */}
-          <div className="lg:col-span-5 min-w-0 overflow-hidden rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] space-y-4">
+          <div className="lg:col-span-5 min-w-0 overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] space-y-4">
             <div>
               <h2 className="text-base font-bold text-[#111318]">
                 Top Endpoint được gọi nhiều nhất
@@ -1066,7 +1066,7 @@ export default function AdminLogsPage() {
         </div>
 
         {/* Live Log Explorer */}
-        <div className="rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] min-w-0 overflow-hidden space-y-5">
+        <div className="rounded-2xl sm:rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] min-w-0 overflow-hidden space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Tabs
               value={activeLogTab}

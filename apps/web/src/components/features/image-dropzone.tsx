@@ -121,7 +121,7 @@ export function ImageDropzone({
             if (dropped) onSelectFile(dropped, null);
           }}
           className={cn(
-            'flex flex-1 min-h-[168px] sm:min-h-[216px] cursor-pointer flex-col items-center justify-center rounded-[24px] border-2 border-dashed p-4 sm:p-5 text-center transition-all active:scale-[0.98]',
+            'flex flex-1 min-h-[168px] sm:min-h-[216px] cursor-pointer flex-col items-center justify-center rounded-2xl sm:rounded-[22px] border-2 border-dashed p-4 sm:p-5 text-center transition-all active:scale-[0.98]',
             isDragging
               ? 'border-[#4E1313] bg-[#FFA928]/20'
               : error

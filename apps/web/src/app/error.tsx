@@ -22,7 +22,7 @@ export default function AppErrorBoundary({
 
   return (
     <div className="theme-contestant flex min-h-screen items-center justify-center p-4">
-      <div className="pop-card max-w-md w-full rounded-[28px] p-7 text-center space-y-4">
+      <div className="pop-card max-w-md w-full rounded-2xl sm:rounded-[26px] p-6 sm:p-7 text-center space-y-4">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFA928] text-[#4E1313]">
           <AlertTriangle className="h-7 w-7" />
         </div>

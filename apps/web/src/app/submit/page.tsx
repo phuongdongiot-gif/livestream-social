@@ -348,7 +348,7 @@ function SubmitPageContent() {
       <div className="grid gap-5 lg:grid-cols-12 items-start min-w-0">
         {/* LEFT COLUMN (4/12): 6-Part Daily Progress Tracker + Quick-Copy Hashtags (Below Form on Mobile so Form is Above the Fold!) */}
         <aside className="order-2 lg:order-1 lg:col-span-4 space-y-4 lg:sticky lg:top-24 min-w-0">
-          <section className="pop-card-marigold rounded-[28px] p-5 sm:p-6 space-y-4">
+          <section className="pop-card-marigold rounded-2xl sm:rounded-[26px] p-4 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center rounded-full bg-[#9CE2EB] px-3 py-0.5 text-[11px] font-black uppercase tracking-wider text-[#4E1313]">
                 Hôm nay • UTC+7
@@ -455,7 +455,7 @@ function SubmitPageContent() {
 
           {/* Quick-Copy Project Hashtags / Content Keywords (Mobile + Desktop) */}
           {projectKeywords.length > 0 && (
-            <section className="pop-card rounded-[28px] p-5 space-y-3 border-2 border-[#4E1313]/10">
+            <section className="pop-card rounded-2xl sm:rounded-[26px] p-4 sm:p-5 space-y-3 border-2 border-[#4E1313]/10">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-[13px] font-black uppercase tracking-wide text-[#4E1313] flex items-center gap-1.5 whitespace-nowrap">
                   <Hash className="h-4 w-4 shrink-0 text-[#FFA928]" />
@@ -553,7 +553,7 @@ function SubmitPageContent() {
         </aside>
 
         {/* RIGHT COLUMN (8/12): Active Session 2-Step Workspace (First Above-the-Fold on Mobile!) */}
-        <section className="order-1 lg:order-2 lg:col-span-8 pop-card rounded-[28px] p-4 sm:p-6 space-y-4 sm:space-y-5 min-w-0">
+        <section className="order-1 lg:order-2 lg:col-span-8 pop-card rounded-2xl sm:rounded-[26px] p-4 sm:p-6 space-y-4 sm:space-y-5 min-w-0">
           {/* Compact 1-Line Daily Progress Pill on Mobile (Full Tracker Card is right below) */}
           <div className="lg:hidden rounded-2xl bg-[#FFA928]/25 border border-[#4E1313]/12 px-3.5 py-2.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -587,7 +587,7 @@ function SubmitPageContent() {
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#FFF9F0] border-2 border-[#4E1313]/10 p-1 w-full sm:w-auto">
+            <div className="grid grid-cols-3 gap-1.5 rounded-xl sm:rounded-full bg-[#FFF9F0] border-2 border-[#4E1313]/10 p-1 w-full sm:w-auto">
               {Array.from({ length: maxPerDay }).map((_, idx) => {
                 const slotNum = idx + 1;
                 const s = slotMap.get(slotNum);
@@ -604,7 +604,7 @@ function SubmitPageContent() {
                     data-testid={`slot-tab-${slotNum}`}
                     onClick={() => setActiveSlot(slotNum)}
                     className={cn(
-                      'inline-flex min-h-[42px] items-center justify-center gap-1 rounded-full px-2.5 sm:px-3 py-1.5 text-xs font-black transition-all whitespace-nowrap cursor-pointer active:scale-95',
+                      'inline-flex min-h-[42px] items-center justify-center gap-1 rounded-lg sm:rounded-full px-2.5 sm:px-3 py-1.5 text-xs font-black transition-all whitespace-nowrap cursor-pointer active:scale-95',
                       active
                         ? 'bg-[#4E1313] text-[#FFA928] shadow-xs'
                         : 'text-[#4E1313]/70 hover:text-[#4E1313]',
@@ -719,7 +719,7 @@ function SubmitPageContent() {
                     data-testid="platform-tiktok"
                     onClick={() => setPlatform(Platform.TIKTOK)}
                     className={cn(
-                      'relative flex items-center gap-2.5 sm:gap-3 rounded-[20px] border-2 px-3 py-3 sm:px-3.5 transition-all text-left active:scale-[0.98] cursor-pointer min-h-[64px]',
+                      'relative flex items-center gap-2.5 sm:gap-3 rounded-xl sm:rounded-2xl border-2 px-3 py-3 sm:px-3.5 transition-all text-left active:scale-[0.98] cursor-pointer min-h-[64px]',
                       platform === Platform.TIKTOK
                         ? 'border-[#4E1313] bg-[#FF9EC9]/55 shadow-xs'
                         : 'border-[#4E1313]/12 bg-[#FFF9F0] hover:bg-[#FF9EC9]/20',
@@ -753,7 +753,7 @@ function SubmitPageContent() {
                     data-testid="platform-facebook"
                     onClick={() => setPlatform(Platform.FACEBOOK)}
                     className={cn(
-                      'relative flex items-center gap-2.5 sm:gap-3 rounded-[20px] border-2 px-3 py-3 sm:px-3.5 transition-all text-left active:scale-[0.98] cursor-pointer min-h-[64px]',
+                      'relative flex items-center gap-2.5 sm:gap-3 rounded-xl sm:rounded-2xl border-2 px-3 py-3 sm:px-3.5 transition-all text-left active:scale-[0.98] cursor-pointer min-h-[64px]',
                       platform === Platform.FACEBOOK
                         ? 'border-[#4E1313] bg-[#9CE2EB]/65 shadow-xs'
                         : 'border-[#4E1313]/12 bg-[#FFF9F0] hover:bg-[#9CE2EB]/25',
@@ -813,7 +813,7 @@ function SubmitPageContent() {
                     type="button"
                     variant="outline"
                     onClick={() => void handlePasteChannelUrl()}
-                    className="h-12 shrink-0 rounded-2xl border-2 border-[#4E1313]/15 bg-[#FFF9F0] px-3.5 text-xs font-black text-[#4E1313] hover:bg-[#FFA928]/25 active:scale-95"
+                    className="h-12 shrink-0 rounded-xl sm:rounded-2xl border-2 border-[#4E1313]/15 bg-[#FFF9F0] px-3.5 text-xs font-black text-[#4E1313] hover:bg-[#FFA928]/25 active:scale-95"
                   >
                     <ClipboardPaste className="h-4 w-4 shrink-0" />
                     <span>Dán</span>
@@ -831,7 +831,7 @@ function SubmitPageContent() {
                 <Button
                   type="submit"
                   size="lg"
-                  className="flex-1 h-14 rounded-full bg-[#4E1313] text-[#FFF9F0] text-sm sm:text-base font-black shadow-[0_10px_24px_rgba(78,19,19,0.22)] hover:bg-[#6A1B1B]"
+                  className="flex-1 h-12 sm:h-14 rounded-xl sm:rounded-full bg-[#4E1313] text-[#FFF9F0] text-sm sm:text-base font-black shadow-[0_10px_24px_rgba(78,19,19,0.22)] hover:bg-[#6A1B1B]"
                   disabled={registerLinkMutation.isPending}
                   data-testid="submit-link-btn"
                 >
@@ -855,7 +855,7 @@ function SubmitPageContent() {
                     type="button"
                     variant="outline"
                     size="lg"
-                    className="h-14 rounded-full px-5 font-black"
+                    className="h-12 sm:h-14 rounded-xl sm:rounded-full px-5 font-black"
                     onClick={() => setEditingLink(false)}
                   >
                     Quay lại Bước 2
@@ -944,7 +944,7 @@ function SubmitPageContent() {
               <Button
                 type="submit"
                 size="lg"
-                className="w-full h-14 rounded-full bg-[#4E1313] text-[#FFF9F0] text-sm sm:text-base font-black shadow-[0_10px_24px_rgba(78,19,19,0.22)] hover:bg-[#6A1B1B]"
+                className="w-full h-12 sm:h-14 rounded-xl sm:rounded-full bg-[#4E1313] text-[#FFF9F0] text-sm sm:text-base font-black shadow-[0_10px_24px_rgba(78,19,19,0.22)] hover:bg-[#6A1B1B]"
                 disabled={submitProofMutation.isPending}
                 data-testid="submit-livestream-btn"
               >
@@ -1023,7 +1023,7 @@ function SubmitPageContent() {
                   <Button
                     type="button"
                     size="lg"
-                    className="flex-1 h-12 rounded-full bg-[#4E1313] text-[#FFF9F0] font-black hover:bg-[#6A1B1B]"
+                    className="flex-1 h-12 rounded-xl sm:rounded-full bg-[#4E1313] text-[#FFF9F0] font-black hover:bg-[#6A1B1B]"
                     onClick={() => setActiveSlot(nextOpenSlot)}
                   >
                     Chuyển sang Phiên {nextOpenSlot}
@@ -1034,7 +1034,7 @@ function SubmitPageContent() {
                   href="/my-submissions"
                   className={cn(
                     buttonVariants({ variant: 'outline', size: 'lg' }),
-                    'flex-1 h-12 rounded-full font-black',
+                    'flex-1 h-12 rounded-xl sm:rounded-full font-black',
                   )}
                 >
                   Xem lịch sử nộp bài
@@ -1177,7 +1177,7 @@ function SubmitPageContent() {
               </Link>
               <Link
                 href="/leaderboard"
-                className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[#FFA928] text-sm font-black text-[#4E1313] hover:bg-[#F59A14] transition-colors"
+                className="inline-flex h-11 w-full items-center justify-center rounded-xl sm:rounded-full bg-[#FFA928] text-sm font-black text-[#4E1313] hover:bg-[#F59A14] transition-colors"
               >
                 Xem Bảng xếp hạng
               </Link>

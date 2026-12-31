@@ -58,7 +58,7 @@ export const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      'inline-flex items-center rounded-full border border-white/75 bg-white/55 p-1 backdrop-blur-md',
+      'inline-flex items-center rounded-2xl sm:rounded-full border border-white/75 bg-white/55 p-1 backdrop-blur-md',
       className,
     )}
     {...props}
@@ -83,7 +83,7 @@ export const TabsTrigger = React.forwardRef<
       ref={ref}
       value={value}
       className={cn(
-        'relative inline-flex min-h-[38px] items-center justify-center whitespace-nowrap rounded-full px-3 sm:px-4 py-2 text-xs font-bold text-slate-600 transition-colors duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28] data-[state=active]:text-slate-950',
+        'relative inline-flex min-h-[38px] items-center justify-center whitespace-nowrap rounded-xl sm:rounded-full px-3 sm:px-4 py-2 text-xs font-bold text-slate-600 transition-colors duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28] data-[state=active]:text-slate-950',
         !ctx && 'data-[state=active]:bg-white data-[state=active]:shadow-xs',
         className,
       )}
@@ -99,7 +99,7 @@ export const TabsTrigger = React.forwardRef<
             mass: 0.65,
           }}
           className={cn(
-            'absolute inset-0 rounded-full bg-white shadow-xs',
+            'absolute inset-0 rounded-xl sm:rounded-full bg-white shadow-xs',
             indicatorClassName,
           )}
         />
