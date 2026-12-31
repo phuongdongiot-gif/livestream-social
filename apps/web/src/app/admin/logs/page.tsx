@@ -301,13 +301,13 @@ export default function AdminLogsPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:flex-wrap sm:items-center">
             <Button
               type="button"
               data-testid="test-connections-btn"
               onClick={handleTestConnections}
               disabled={testConnectionsMutation.isPending}
-              className="h-10 rounded-full bg-[#111318] px-4 text-xs font-bold text-white hover:bg-slate-800"
+              className="col-span-2 sm:col-span-1 h-11 sm:h-10 rounded-full bg-[#111318] px-4 text-xs font-bold text-white hover:bg-slate-800"
             >
               <Wifi
                 className={cn(
@@ -324,7 +324,7 @@ export default function AdminLogsPage() {
               variant="outline"
               onClick={handleRefreshAll}
               disabled={overviewFetching}
-              className="h-10 rounded-full bg-white border-slate-200 px-4 text-xs font-bold text-[#111318]"
+              className="h-10 rounded-full bg-white border-slate-200 px-3.5 text-xs font-bold text-[#111318]"
             >
               <RefreshCw
                 className={cn('h-3.5 w-3.5', overviewFetching && 'animate-spin')}
@@ -335,10 +335,10 @@ export default function AdminLogsPage() {
               type="button"
               variant="outline"
               onClick={() => setPruneModalDays(30)}
-              className="h-10 rounded-full bg-white border-slate-200 px-4 text-xs font-bold text-slate-700"
+              className="h-10 rounded-full bg-white border-slate-200 px-3.5 text-xs font-bold text-slate-700"
             >
-              <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-              Dọn log cũ (&gt;30 ngày)
+              <Trash2 className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+              <span className="truncate">Dọn log (&gt;30n)</span>
             </Button>
           </div>
         </div>
@@ -426,51 +426,51 @@ export default function AdminLogsPage() {
           </section>
         )}
 
-        {/* 4 Pastel KPI Bento Cards */}
+        {/* 4 Pastel KPI Bento Cards (2x2 Compact Grid on Mobile) */}
         {overviewLoading ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, idx) => (
-              <Skeleton key={idx} className="h-36 rounded-3xl" />
+              <Skeleton key={idx} className="h-32 sm:h-36 rounded-3xl" />
             ))}
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             {/* 1. Gemini Calls */}
-            <div className="rounded-3xl bg-[#EEF2FF] border border-indigo-200/60 p-5 flex flex-col justify-between gap-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-indigo-900/75">
-                  Lượt gọi Gemini AI
+            <div className="rounded-3xl bg-[#EEF2FF] border border-indigo-200/60 p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-[11px] sm:text-xs font-bold text-indigo-900/75 truncate">
+                  Lượt gọi Gemini
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-white text-indigo-600 shadow-xs">
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-2xl bg-white text-indigo-600 shadow-xs">
                   <Sparkles className="h-4 w-4" />
                 </span>
               </div>
-              <div>
-                <p className="text-3xl font-black text-[#111318] tabular-nums leading-none">
+              <div className="min-w-0">
+                <p className="text-2xl sm:text-3xl font-black text-[#111318] tabular-nums leading-none">
                   {formatNumber(overview?.ai.totalCalls ?? 0)}
                 </p>
-                <p className="mt-2 text-xs font-semibold text-indigo-950/75 tabular-nums">
-                  Hôm nay: <strong>{formatNumber(overview?.ai.callsToday ?? 0)}</strong> • Thành công:{' '}
+                <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs font-semibold text-indigo-950/75 tabular-nums truncate">
+                  Hôm nay: <strong>{formatNumber(overview?.ai.callsToday ?? 0)}</strong> •{' '}
                   <strong>{overview?.ai.successRate ?? 100}%</strong>
                 </p>
               </div>
             </div>
 
             {/* 2. Gemini Tokens */}
-            <div className="rounded-3xl bg-[#ECFDF5] border border-emerald-200/60 p-5 flex flex-col justify-between gap-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-900/75">
-                  Token AI đã tiêu thụ
+            <div className="rounded-3xl bg-[#ECFDF5] border border-emerald-200/60 p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-[11px] sm:text-xs font-bold text-emerald-900/75 truncate">
+                  Token AI tiêu thụ
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-xs">
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-xs">
                   <Cpu className="h-4 w-4" />
                 </span>
               </div>
-              <div>
-                <p className="text-3xl font-black text-[#111318] tabular-nums leading-none">
+              <div className="min-w-0">
+                <p className="text-2xl sm:text-3xl font-black text-[#111318] tabular-nums leading-none">
                   {formatNumber(overview?.ai.totalTokens ?? 0)}
                 </p>
-                <p className="mt-2 text-xs font-semibold text-emerald-950/75 tabular-nums">
+                <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs font-semibold text-emerald-950/75 tabular-nums truncate">
                   In: <strong>{formatNumber(overview?.ai.totalPromptTokens ?? 0)}</strong> • Out:{' '}
                   <strong>{formatNumber(overview?.ai.totalCompletionTokens ?? 0)}</strong>
                 </p>
@@ -478,42 +478,42 @@ export default function AdminLogsPage() {
             </div>
 
             {/* 3. Estimated Cost & Latency */}
-            <div className="rounded-3xl bg-[#FFF7ED] border border-amber-200/70 p-5 flex flex-col justify-between gap-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-amber-900/75">
+            <div className="rounded-3xl bg-[#FFF7ED] border border-amber-200/70 p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-[11px] sm:text-xs font-bold text-amber-900/75 truncate">
                   Chi phí AI ước tính
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-white text-amber-600 shadow-xs">
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-2xl bg-white text-amber-600 shadow-xs">
                   <Coins className="h-4 w-4" />
                 </span>
               </div>
-              <div>
-                <p className="text-3xl font-black text-[#111318] tabular-nums leading-none">
+              <div className="min-w-0">
+                <p className="text-2xl sm:text-3xl font-black text-[#111318] tabular-nums leading-none truncate">
                   {formatUsd(overview?.ai.estimatedCostUsdTotal ?? 0)}
                 </p>
-                <p className="mt-2 text-xs font-semibold text-amber-950/75 tabular-nums">
-                  ≈ <strong>{formatNumber(overview?.ai.estimatedCostVndTotal ?? 0)} ₫</strong> • Độ trễ TB:{' '}
+                <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs font-semibold text-amber-950/75 tabular-nums truncate">
+                  ≈ <strong>{formatNumber(overview?.ai.estimatedCostVndTotal ?? 0)}₫</strong> •{' '}
                   <strong>{formatNumber(overview?.ai.avgLatencyMs ?? 0)}ms</strong>
                 </p>
               </div>
             </div>
 
             {/* 4. Backend API Requests */}
-            <div className="rounded-3xl bg-[#F0F9FF] border border-sky-200/60 p-5 flex flex-col justify-between gap-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-sky-900/75">
-                  Lưu lượng Backend API
+            <div className="rounded-3xl bg-[#F0F9FF] border border-sky-200/60 p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-[11px] sm:text-xs font-bold text-sky-900/75 truncate">
+                  Lưu lượng API
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-white text-sky-600 shadow-xs">
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-2xl bg-white text-sky-600 shadow-xs">
                   <Server className="h-4 w-4" />
                 </span>
               </div>
-              <div>
-                <p className="text-3xl font-black text-[#111318] tabular-nums leading-none">
+              <div className="min-w-0">
+                <p className="text-2xl sm:text-3xl font-black text-[#111318] tabular-nums leading-none">
                   {formatNumber(overview?.api.totalRequests ?? 0)}
                 </p>
-                <p className="mt-2 text-xs font-semibold text-sky-950/75 tabular-nums">
-                  Hôm nay: <strong>{formatNumber(overview?.api.requestsToday ?? 0)}</strong> • TB:{' '}
+                <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs font-semibold text-sky-950/75 tabular-nums truncate">
+                  Nay: <strong>{formatNumber(overview?.api.requestsToday ?? 0)}</strong> •{' '}
                   <strong>{overview?.api.avgResponseMs ?? 0}ms</strong> • Lỗi:{' '}
                   <strong
                     className={
@@ -774,11 +774,12 @@ export default function AdminLogsPage() {
                 <Input
                   id="aiDailyCallLimit"
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={100000}
                   value={dailyCallLimitInput}
                   onChange={(e) => setDailyCallLimitInput(e.target.value)}
-                  className="h-10 rounded-xl bg-slate-50 text-xs font-bold tabular-nums"
+                  className="h-11 rounded-xl bg-slate-50 text-xs font-bold tabular-nums"
                 />
                 <p className="text-[11px] text-slate-400">Nhập 0 = không giới hạn</p>
               </div>
@@ -790,12 +791,13 @@ export default function AdminLogsPage() {
                 <Input
                   id="aiDailyTokenLimit"
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={1000000000}
                   step={10000}
                   value={dailyTokenLimitInput}
                   onChange={(e) => setDailyTokenLimitInput(e.target.value)}
-                  className="h-10 rounded-xl bg-slate-50 text-xs font-bold tabular-nums"
+                  className="h-11 rounded-xl bg-slate-50 text-xs font-bold tabular-nums"
                 />
                 <p className="text-[11px] text-slate-400">Nhập 0 = không giới hạn</p>
               </div>
@@ -807,18 +809,19 @@ export default function AdminLogsPage() {
                 <Input
                   id="aiMonthlyCostLimitUsd"
                   type="number"
+                  inputMode="decimal"
                   min={0}
                   max={100000}
                   step={0.5}
                   value={monthlyCostLimitInput}
                   onChange={(e) => setMonthlyCostLimitInput(e.target.value)}
-                  className="h-10 rounded-xl bg-slate-50 text-xs font-bold tabular-nums"
+                  className="h-11 rounded-xl bg-slate-50 text-xs font-bold tabular-nums"
                 />
                 <p className="text-[11px] text-slate-400">Nhập 0 = không giới hạn</p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 border border-slate-200/80 px-4 py-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 sm:px-4 sm:py-3">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
@@ -828,13 +831,13 @@ export default function AdminLogsPage() {
                   data-testid="ai-pause-switch"
                   onClick={() => setAiPausedInput((v) => !v)}
                   className={cn(
-                    'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer',
+                    'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer',
                     aiPausedInput ? 'bg-amber-500' : 'bg-slate-300',
                   )}
                 >
                   <span
                     className={cn(
-                      'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform',
+                      'inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform',
                       aiPausedInput ? 'translate-x-6' : 'translate-x-1',
                     )}
                   />
@@ -853,7 +856,7 @@ export default function AdminLogsPage() {
                 type="submit"
                 disabled={updateLimitsMutation.isPending}
                 data-testid="save-ai-limits-btn"
-                className="h-10 rounded-full bg-[#111318] px-5 text-xs font-bold text-white hover:bg-slate-800"
+                className="h-11 sm:h-10 w-full sm:w-auto rounded-full bg-[#111318] px-5 text-xs font-bold text-white hover:bg-slate-800"
               >
                 <Save className="h-3.5 w-3.5" />
                 {updateLimitsMutation.isPending
@@ -949,6 +952,7 @@ export default function AdminLogsPage() {
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                   <XAxis
                     dataKey="label"
+                    minTickGap={16}
                     tick={{ fontSize: 11, fill: '#64748B' }}
                     axisLine={false}
                     tickLine={false}
@@ -1129,7 +1133,62 @@ export default function AdminLogsPage() {
                 </div>
               ) : (
                 <>
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200/80">
+                  {/* Mobile AI Log Cards (< md) */}
+                  <div className="space-y-2.5 md:hidden">
+                    {aiLogs.items.map((log) => (
+                      <div
+                        key={log.id}
+                        className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-xs font-bold text-[#111318] truncate">
+                                {log.model}
+                              </span>
+                              {log.isMock && (
+                                <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                                  MOCK
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-500 tabular-nums mt-0.5">
+                              {formatVnDateTime(log.createdAt)} • {log.platform ?? '—'}
+                            </p>
+                          </div>
+                          {log.success ? (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                              <CheckCircle2 className="h-3 w-3" /> OK
+                            </span>
+                          ) : (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-800">
+                              <XCircle className="h-3 w-3" /> Lỗi
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums pt-1 border-t border-slate-200/60">
+                          <span className="font-bold text-[#111318]">
+                            {formatNumber(log.totalTokens)} tok{' '}
+                            <span className="font-normal text-slate-500">
+                              ({formatNumber(log.promptTokens)}/{formatNumber(log.completionTokens)})
+                            </span>
+                          </span>
+                          <span className="flex items-center gap-2">
+                            <strong className="text-amber-700">{formatUsd(log.estimatedCostUsd)}</strong>
+                            <span className="text-slate-500">{formatNumber(log.latencyMs)}ms</span>
+                          </span>
+                        </div>
+                        {log.errorMessage && (
+                          <p className="text-[11px] font-semibold text-rose-700 break-words">
+                            {log.errorMessage}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop AI Log Table (>= md) */}
+                  <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-200/80">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200/80">
                         <tr>
@@ -1214,6 +1273,7 @@ export default function AdminLogsPage() {
                         type="button"
                         variant="outline"
                         size="sm"
+                        className="h-10 rounded-full px-3.5"
                         disabled={aiPage <= 1}
                         onClick={() => setAiPage((p) => Math.max(1, p - 1))}
                       >
@@ -1223,6 +1283,7 @@ export default function AdminLogsPage() {
                         type="button"
                         variant="outline"
                         size="sm"
+                        className="h-10 rounded-full px-3.5"
                         disabled={aiPage >= aiTotalPages}
                         onClick={() => setAiPage((p) => Math.min(aiTotalPages, p + 1))}
                       >
@@ -1308,7 +1369,45 @@ export default function AdminLogsPage() {
                 </div>
               ) : (
                 <>
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200/80">
+                  {/* Mobile API Log Cards (< md) */}
+                  <div className="space-y-2.5 md:hidden">
+                    {apiLogs.items.map((log) => (
+                      <div
+                        key={log.id}
+                        className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 space-y-2 min-w-0"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <MethodPill method={log.method} />
+                            <StatusCodePill code={log.statusCode} />
+                          </div>
+                          <span className="text-[11px] font-bold text-slate-600 tabular-nums shrink-0">
+                            {formatNumber(log.durationMs)}ms
+                          </span>
+                        </div>
+                        <p
+                          className="text-xs font-bold text-[#111318] break-all leading-snug"
+                          title={log.operation ? `${log.path} (${log.operation})` : log.path}
+                        >
+                          {log.operation ? `${log.path} • ${log.operation}` : log.path}
+                        </p>
+                        {log.errorMessage && (
+                          <p className="text-[11px] font-semibold text-rose-600 break-words">
+                            {log.errorMessage}
+                          </p>
+                        )}
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 tabular-nums pt-1 border-t border-slate-200/60">
+                          <span>{formatVnDateTime(log.createdAt)}</span>
+                          <span className="font-semibold text-slate-700 truncate">
+                            {log.userPhone || log.ip || 'Khách'}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop API Log Table (>= md) */}
+                  <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-200/80">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200/80">
                         <tr>
@@ -1376,6 +1475,7 @@ export default function AdminLogsPage() {
                         type="button"
                         variant="outline"
                         size="sm"
+                        className="h-10 rounded-full px-3.5"
                         disabled={apiPage <= 1}
                         onClick={() => setApiPage((p) => Math.max(1, p - 1))}
                       >
@@ -1385,6 +1485,7 @@ export default function AdminLogsPage() {
                         type="button"
                         variant="outline"
                         size="sm"
+                        className="h-10 rounded-full px-3.5"
                         disabled={apiPage >= apiTotalPages}
                         onClick={() => setApiPage((p) => Math.min(apiTotalPages, p + 1))}
                       >

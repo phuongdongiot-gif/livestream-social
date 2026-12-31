@@ -33,7 +33,7 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[28px] glass-surface-strong p-6 shadow-2xl focus:outline-none data-[state=open]:animate-[dialogContentIn_220ms_cubic-bezier(0.22,1,0.36,1)]',
+        'fixed left-1/2 top-1/2 z-50 max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[28px] glass-surface-strong p-4 sm:p-6 shadow-2xl focus:outline-none data-[state=open]:animate-[dialogContentIn_220ms_cubic-bezier(0.22,1,0.36,1)]',
         className,
       )}
       {...props}
@@ -41,7 +41,7 @@ export const DialogContent = React.forwardRef<
       {children}
       <DialogPrimitive.Close
         aria-label="Đóng"
-        className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-900/5 text-slate-600 transition-colors hover:bg-slate-900/10 hover:text-slate-950"
+        className="absolute right-3.5 top-3.5 sm:right-4 sm:top-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-900/5 text-slate-600 transition-colors hover:bg-slate-900/10 hover:text-slate-950 active:scale-95"
       >
         <X className="h-4 w-4" />
       </DialogPrimitive.Close>

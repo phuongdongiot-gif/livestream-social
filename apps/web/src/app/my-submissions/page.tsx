@@ -77,48 +77,48 @@ export default function MySubmissionsPage() {
           </div>
           <Link
             href="/submit"
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-[#4E1313] px-5 text-sm font-black text-[#FFF9F0] shadow-sm hover:bg-[#6A1B1B] transition-colors"
+            className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#4E1313] px-5 text-sm font-black text-[#FFF9F0] shadow-sm hover:bg-[#6A1B1B] active:scale-[0.98] transition-all"
           >
             <UploadCloud className="h-4 w-4 text-[#FFA928]" />
             Nộp phiên mới
           </Link>
         </div>
 
-        {/* Playful Filter Tabs */}
+        {/* Playful Filter Tabs (Single-Row Smooth Scroll on Mobile) */}
         <Tabs value={statusFilter} onValueChange={setStatusFilter}>
-          <TabsList className="flex-wrap border-2 border-[#4E1313]/10 bg-white">
+          <TabsList className="flex w-full overflow-x-auto sm:w-auto sm:inline-flex border-2 border-[#4E1313]/10 bg-white">
             <TabsTrigger
               value="ALL"
               indicatorClassName="bg-[#4E1313] shadow-xs"
-              className="text-[#4E1313]/70 hover:text-[#4E1313] data-[state=active]:text-[#FFA928]"
+              className="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 text-[#4E1313]/70 hover:text-[#4E1313] data-[state=active]:text-[#FFA928]"
             >
               Tất cả
             </TabsTrigger>
             <TabsTrigger
               value={SubmissionStatus.LINK_SUBMITTED}
               indicatorClassName="bg-[#4E1313] shadow-xs"
-              className="text-[#4E1313]/70 hover:text-[#4E1313] data-[state=active]:text-[#9CE2EB]"
+              className="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 text-[#4E1313]/70 hover:text-[#4E1313] data-[state=active]:text-[#9CE2EB]"
             >
               Chờ nộp ảnh
             </TabsTrigger>
             <TabsTrigger
               value={SubmissionStatus.APPROVED}
               indicatorClassName="bg-[#4E1313] shadow-xs"
-              className="text-[#4E1313]/70 hover:text-[#4E1313] data-[state=active]:text-[#FFA928]"
+              className="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 text-[#4E1313]/70 hover:text-[#4E1313] data-[state=active]:text-[#FFA928]"
             >
               Hợp lệ
             </TabsTrigger>
             <TabsTrigger
               value={SubmissionStatus.NEEDS_REVIEW}
               indicatorClassName="bg-[#4E1313] shadow-xs"
-              className="text-[#4E1313]/70 hover:text-[#4E1313] data-[state=active]:text-[#FFA928]"
+              className="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 text-[#4E1313]/70 hover:text-[#4E1313] data-[state=active]:text-[#FFA928]"
             >
               Chờ duyệt
             </TabsTrigger>
             <TabsTrigger
               value={SubmissionStatus.REJECTED}
               indicatorClassName="bg-[#4E1313] shadow-xs"
-              className="text-[#4E1313]/70 hover:text-[#4E1313] data-[state=active]:text-[#FFA928]"
+              className="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 text-[#4E1313]/70 hover:text-[#4E1313] data-[state=active]:text-[#FFA928]"
             >
               Từ chối
             </TabsTrigger>
@@ -296,25 +296,25 @@ export default function MySubmissionsPage() {
                 </Link>
               </div>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
                 <div className="space-y-1.5">
-                  <p className="text-xs font-black text-[#4E1313]">
-                    Ảnh 1: Đang phát LIVE
+                  <p className="text-[11px] sm:text-xs font-black text-[#4E1313]">
+                    Ảnh 1: Đang LIVE
                   </p>
                   <ProofImage
                     src={resolveAssetUrl(selected.inLiveImageUrl)}
                     alt="Ảnh đang LIVE"
-                    className="h-56 w-full rounded-2xl border border-slate-200 bg-[#141918] object-contain"
+                    className="h-40 sm:h-56 w-full rounded-2xl border border-slate-200 bg-[#141918] object-contain"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <p className="text-xs font-black text-[#4E1313]">
-                    Ảnh 2: Báo cáo tổng kết
+                  <p className="text-[11px] sm:text-xs font-black text-[#4E1313]">
+                    Ảnh 2: Tổng kết
                   </p>
                   <ProofImage
                     src={resolveAssetUrl(selected.summaryImageUrl)}
                     alt="Ảnh báo cáo tổng kết"
-                    className="h-56 w-full rounded-2xl border border-slate-200 bg-[#141918] object-contain"
+                    className="h-40 sm:h-56 w-full rounded-2xl border border-slate-200 bg-[#141918] object-contain"
                   />
                 </div>
               </div>

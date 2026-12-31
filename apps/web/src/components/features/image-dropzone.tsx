@@ -79,6 +79,7 @@ export function ImageDropzone({
                 type="button"
                 variant="outline"
                 size="sm"
+                className="h-10 rounded-full px-3.5"
                 onClick={() => inputRef.current?.click()}
               >
                 <RefreshCw className="h-3.5 w-3.5" />
@@ -88,7 +89,7 @@ export function ImageDropzone({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-9 w-9 text-[#F05A28] hover:bg-[#F05A28]/10"
+                className="h-10 w-10 text-[#F05A28] hover:bg-[#F05A28]/10"
                 onClick={() => onSelectFile(null, null)}
                 aria-label="Xóa ảnh"
               >
@@ -120,7 +121,7 @@ export function ImageDropzone({
             if (dropped) onSelectFile(dropped, null);
           }}
           className={cn(
-            'flex flex-1 min-h-[216px] cursor-pointer flex-col items-center justify-center rounded-[24px] border-2 border-dashed p-5 text-center transition-all active:scale-[0.98]',
+            'flex flex-1 min-h-[168px] sm:min-h-[216px] cursor-pointer flex-col items-center justify-center rounded-[24px] border-2 border-dashed p-4 sm:p-5 text-center transition-all active:scale-[0.98]',
             isDragging
               ? 'border-[#4E1313] bg-[#FFA928]/20'
               : error
@@ -128,11 +129,12 @@ export function ImageDropzone({
                 : 'border-[#4E1313]/20 bg-[#FFF9F0]/75 hover:border-[#4E1313] hover:bg-[#FFA928]/10',
           )}
         >
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFA928] text-[#4E1313] shadow-xs">
+          <div className="mb-2.5 sm:mb-3 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-[#FFA928] text-[#4E1313] shadow-xs">
             {icon}
           </div>
           <p className="text-sm font-black text-[#4E1313]">
-            Chạm để chọn ảnh hoặc kéo thả vào đây
+            <span className="sm:hidden">Chạm để chọn ảnh từ máy</span>
+            <span className="hidden sm:inline">Chạm để chọn ảnh hoặc kéo thả vào đây</span>
           </p>
           <p className="mt-1 max-w-xs text-xs font-medium text-[#4E1313]/70 leading-relaxed">
             {guide}

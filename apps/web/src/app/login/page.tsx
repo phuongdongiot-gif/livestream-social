@@ -74,12 +74,14 @@ function LoginFormContent() {
               <div className="space-y-1.5">
                 <Label htmlFor="phone">Số điện thoại</Label>
                 <div className="relative">
-                  <Phone className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <Phone className="pointer-events-none absolute left-3.5 top-4 h-4 w-4 text-slate-400" />
                   <Input
                     id="phone"
                     type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
                     placeholder="0911111111"
-                    className="pl-10"
+                    className="h-12 text-base sm:text-sm pl-10"
                     {...register('phone')}
                   />
                 </div>
@@ -93,19 +95,20 @@ function LoginFormContent() {
               <div className="space-y-1.5">
                 <Label htmlFor="password">Mật khẩu</Label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <Lock className="pointer-events-none absolute left-3.5 top-4 h-4 w-4 text-slate-400" />
                   <Input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
                     placeholder="••••••••"
-                    className="pl-10 pr-11"
+                    className="h-12 text-base sm:text-sm pl-10 pr-12"
                     {...register('password')}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                    className="absolute right-2.5 top-2 flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:scale-95"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />

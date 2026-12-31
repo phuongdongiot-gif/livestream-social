@@ -10,6 +10,7 @@ import {
   Layers,
   Search,
   Trophy,
+  X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { LeaderboardEntryDto, LeaderboardSortBy, Platform } from 'shared';
@@ -245,8 +246,18 @@ export default function LeaderboardPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Tìm tên hoặc mã NV..."
-                className="pl-10 border-2 border-[#4E1313]/12 bg-white text-[#4E1313]"
+                className="h-11 text-base sm:text-sm pl-10 pr-10 border-2 border-[#4E1313]/12 bg-white text-[#4E1313]"
               />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  className="absolute right-1.5 top-1.5 inline-flex h-8 w-8 items-center justify-center rounded-full text-[#4E1313]/60 hover:bg-[#4E1313]/10 active:scale-90"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -377,10 +388,10 @@ export default function LeaderboardPage() {
                       className={cn(
                         'rounded-[28px] p-5 text-center space-y-3 transition-transform',
                         isFirst
-                          ? 'pop-card-marigold sm:-translate-y-1.5'
+                          ? 'order-1 sm:order-2 pop-card-marigold sm:-translate-y-1.5'
                           : isSecond
-                            ? 'pop-card-pink'
-                            : 'pop-card-aqua',
+                            ? 'order-2 sm:order-1 pop-card-pink'
+                            : 'order-3 pop-card-aqua',
                       )}
                     >
                       <div className="flex justify-center">

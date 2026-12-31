@@ -53,10 +53,10 @@ export default function HomePage() {
             </div>
 
             {/* Oversized Chunky Editorial Display Title (Wuffi Poster Style) */}
-            <div className="my-5 space-y-3">
-              <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tight text-[#4E1313] leading-[0.98]">
+            <div className="my-4 sm:my-5 space-y-3">
+              <h1 className="text-3xl sm:text-6xl font-black uppercase tracking-tight text-[#4E1313] leading-[1.02] sm:leading-[0.98]">
                 BÙNG NỔ{' '}
-                <span className="inline-block rounded-2xl bg-[#FFF9F0] px-3 py-0.5 text-[#4E1313] shadow-xs">
+                <span className="inline-block rounded-2xl bg-[#FFF9F0] px-2.5 sm:px-3 py-0.5 text-[#4E1313] shadow-xs">
                   LIVE
                 </span>{' '}
                 RINH QUÀ LỚN!
@@ -66,11 +66,11 @@ export default function HomePage() {
               </p>
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex flex-wrap items-center gap-3">
+            {/* Action Buttons (Full-Width Thumb Targets on Mobile) */}
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
               <Link
                 href={user ? '/submit' : '/register'}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#4E1313] px-6 text-sm font-black text-[#FFF9F0] shadow-md hover:bg-[#6A1B1B] active:scale-95 transition-all"
+                className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[#4E1313] px-6 text-sm font-black text-[#FFF9F0] shadow-md hover:bg-[#6A1B1B] active:scale-[0.98] transition-all"
               >
                 <UploadCloud className="h-4 w-4 text-[#FFA928]" />
                 {user ? 'Nộp bài LIVE ngay' : 'Đăng ký tham gia'}
@@ -78,7 +78,7 @@ export default function HomePage() {
               </Link>
               <Link
                 href="/leaderboard"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#FFF9F0] px-5 text-sm font-black text-[#4E1313] border-2 border-[#4E1313]/15 hover:bg-white active:scale-95 transition-all"
+                className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[#FFF9F0] px-5 text-sm font-black text-[#4E1313] border-2 border-[#4E1313]/15 hover:bg-white active:scale-[0.98] transition-all"
               >
                 <Trophy className="h-4 w-4 text-[#FFA928]" />
                 Bảng xếp hạng

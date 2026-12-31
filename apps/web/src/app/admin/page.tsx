@@ -132,14 +132,14 @@ export default function AdminOverviewPage() {
       {isLoading || !overview ? (
         <AdminDashboardSkeleton />
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5 sm:space-y-6 min-w-0">
           {/* Editorial Clean Title Row (Reference Image 2) */}
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#111318]">
+          <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight text-[#111318]">
                 Dashboard
               </h1>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-xs sm:text-sm text-slate-500">
                 Tổng quan cuộc thi Livestream •{' '}
                 <strong className="text-[#111318] tabular-nums">
                   {formatNumber(overview.totalSubmissions)}
@@ -152,14 +152,14 @@ export default function AdminOverviewPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-xs border border-slate-200/70 tabular-nums">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <span className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-3.5 text-xs font-bold text-slate-700 shadow-xs border border-slate-200/70 tabular-nums">
                 <span className="h-2 w-2 rounded-full bg-emerald-500" />
                 Hợp lệ: {overview.approvedCount}
               </span>
               <Link
                 href="/admin/review"
-                className="inline-flex items-center gap-2 rounded-full bg-[#111318] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-slate-800 transition-colors tabular-nums"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#111318] px-3.5 text-xs font-bold text-white shadow-xs hover:bg-slate-800 active:scale-95 transition-all tabular-nums"
               >
                 <span
                   className={cn(
@@ -175,9 +175,9 @@ export default function AdminOverviewPage() {
                 type="button"
                 onClick={handleQuickExport}
                 disabled={exportMutation.isPending}
-                className="group inline-flex h-9 items-center gap-2 rounded-full border border-slate-200/80 bg-white pl-1.5 pr-3.5 text-xs font-bold text-[#111318] shadow-xs hover:bg-slate-50 active:scale-95 disabled:opacity-60 transition-all"
+                className="group inline-flex h-10 items-center gap-2 rounded-full border border-slate-200/80 bg-white pl-1.5 pr-3.5 text-xs font-bold text-[#111318] shadow-xs hover:bg-slate-50 active:scale-95 disabled:opacity-60 transition-all"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#D9F7C6] text-[#162914]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D9F7C6] text-[#162914]">
                   {exportMutation.isPending ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
@@ -222,13 +222,13 @@ export default function AdminOverviewPage() {
             <AdminLiveHoursPanel />
           ) : (
             /* ASYMMETRIC 2-COLUMN BENTO LAYOUT (Exact Mirror of Reference Image 2) */
-            <div className="grid gap-5 xl:grid-cols-12 items-start">
+            <div className="grid gap-5 xl:grid-cols-12 items-start min-w-0">
             {/* LEFT COLUMN: Pastel Stacked Sessions Card ("Select a course" style) */}
             <motion.section
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
-              className="xl:col-span-4 admin-card rounded-[28px] p-5 sm:p-6 space-y-4"
+              className="xl:col-span-4 min-w-0 overflow-hidden admin-card rounded-[28px] p-4 sm:p-6 space-y-4"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -311,13 +311,13 @@ export default function AdminOverviewPage() {
             </motion.section>
 
             {/* RIGHT COLUMN: Performance Chart + Bottom 2 Split Cards */}
-            <div className="xl:col-span-8 space-y-5">
+            <div className="xl:col-span-8 min-w-0 space-y-5">
               {/* TOP RIGHT CARD: Performance Chart (Striped Area Chart + Black Floating Tooltip) */}
               <motion.section
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.05 }}
-                className="admin-card rounded-[28px] p-5 sm:p-6 space-y-4"
+                className="admin-card rounded-[28px] p-4 sm:p-6 space-y-4 min-w-0 overflow-hidden"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -388,11 +388,11 @@ export default function AdminOverviewPage() {
                 </div>
 
                 {/* Striped Multi-Series Area Chart */}
-                <div className="h-64 w-full">
+                <div className="h-56 sm:h-64 w-full min-w-0 overflow-hidden">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart
                       data={chartSeries}
-                      margin={{ top: 12, right: 10, left: -20, bottom: 0 }}
+                      margin={{ top: 12, right: 6, left: -20, bottom: 0 }}
                     >
                       <defs>
                         <pattern
@@ -435,6 +435,7 @@ export default function AdminOverviewPage() {
                       />
                       <XAxis
                         dataKey="date"
+                        minTickGap={16}
                         axisLine={false}
                         tickLine={false}
                         tick={{ fontSize: 11, fill: '#94A3B8' }}
@@ -491,13 +492,13 @@ export default function AdminOverviewPage() {
               </motion.section>
 
               {/* BOTTOM 2-COLUMN SPLIT: "Chỉ số Kiểm định" (Homework) + "Bảng điểm Thí sinh" (Friends Score) */}
-              <div className="grid gap-5 md:grid-cols-2">
+              <div className="grid gap-5 md:grid-cols-2 min-w-0">
                 {/* Bottom-Left: Homework-style Progress Card */}
                 <motion.section
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.35, delay: 0.1 }}
-                  className="admin-card rounded-[28px] p-5 sm:p-6 space-y-5"
+                  className="admin-card rounded-[28px] p-4 sm:p-6 space-y-5 min-w-0 overflow-hidden"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -572,7 +573,7 @@ export default function AdminOverviewPage() {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.35, delay: 0.14 }}
-                  className="admin-card rounded-[28px] p-5 sm:p-6 space-y-5"
+                  className="admin-card rounded-[28px] p-4 sm:p-6 space-y-5 min-w-0 overflow-hidden"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>

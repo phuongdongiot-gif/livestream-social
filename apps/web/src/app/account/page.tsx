@@ -105,13 +105,13 @@ export default function AccountPage() {
                 Bạn chưa đăng nhập. Hãy đăng nhập để nộp bài và theo dõi thành
                 tích.
               </p>
-              <div className="flex justify-center gap-3">
-                <Link href="/login" className={buttonVariants()}>
+              <div className="grid grid-cols-2 gap-3">
+                <Link href="/login" className={cn(buttonVariants(), 'h-11')}>
                   Đăng nhập
                 </Link>
                 <Link
                   href="/register"
-                  className={buttonVariants({ variant: 'outline' })}
+                  className={cn(buttonVariants({ variant: 'outline' }), 'h-11')}
                 >
                   Đăng ký
                 </Link>
@@ -160,7 +160,7 @@ export default function AccountPage() {
                     href="/admin"
                     className={cn(
                       buttonVariants({ variant: 'default' }),
-                      'w-full',
+                      'w-full h-11',
                     )}
                   >
                     <ShieldCheck className="h-4 w-4" />
@@ -170,7 +170,7 @@ export default function AccountPage() {
 
                 <Button
                   variant="outline"
-                  className="w-full text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                  className="w-full h-11 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                   onClick={handleLogout}
                 >
                   <LogOut className="h-4 w-4" />
@@ -198,7 +198,7 @@ export default function AccountPage() {
                     variant="ghost"
                     size="sm"
                     onClick={() => setShowPasswords((v) => !v)}
-                    className="h-8 px-2.5 text-xs text-[#4E1313]/70"
+                    className="h-10 shrink-0 px-3 text-xs text-[#4E1313]/75"
                   >
                     {showPasswords ? (
                       <>
@@ -223,6 +223,7 @@ export default function AccountPage() {
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
                       placeholder="Nhập mật khẩu đang sử dụng"
+                      className="h-12 text-base sm:text-sm"
                       required
                     />
                   </div>
@@ -235,6 +236,7 @@ export default function AccountPage() {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="Ít nhất 6 ký tự"
+                      className="h-12 text-base sm:text-sm"
                       minLength={6}
                       required
                     />
@@ -250,13 +252,14 @@ export default function AccountPage() {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Nhập lại mật khẩu mới"
+                      className="h-12 text-base sm:text-sm"
                       minLength={6}
                       required
                     />
                   </div>
                   <Button
                     type="submit"
-                    className="w-full"
+                    className="w-full h-12"
                     disabled={isChanging}
                   >
                     {isChanging ? (

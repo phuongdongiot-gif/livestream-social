@@ -184,14 +184,14 @@ export default function AdminSettingsPage() {
 
   return (
     <AdminShell>
-      <div className="max-w-4xl space-y-6">
+      <div className="max-w-4xl space-y-5 sm:space-y-6 min-w-0">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-2xl font-extrabold text-slate-950 flex items-center gap-2">
-              <Settings className="h-6 w-6 text-[#F05A28]" />
+              <Settings className="h-6 w-6 shrink-0 text-[#F05A28]" />
               Cài đặt Thể lệ &amp; Tài khoản
             </h1>
-            <p className="text-sm text-slate-600">
+            <p className="text-xs sm:text-sm text-slate-600 mt-1">
               Cấu hình chế độ duyệt tay, từ khóa / #hashtag và cấp lại mật khẩu
               khi Sales quên mật khẩu.
             </p>
@@ -200,23 +200,24 @@ export default function AdminSettingsPage() {
           <Tabs
             value={activeTab}
             onValueChange={(v) => setActiveTab(v as 'rules' | 'users')}
+            className="w-full sm:w-auto"
           >
-            <TabsList className="bg-white border border-slate-200/80 p-1">
+            <TabsList className="grid w-full grid-cols-2 sm:w-auto sm:inline-flex bg-white border border-slate-200/80 p-1">
               <TabsTrigger
                 value="rules"
                 indicatorClassName="bg-[#111318]"
-                className="text-slate-600 data-[state=active]:text-white"
+                className="text-xs text-slate-600 data-[state=active]:text-white whitespace-nowrap"
               >
-                <Settings className="h-3.5 w-3.5" />
+                <Settings className="h-3.5 w-3.5 shrink-0" />
                 Thể lệ cuộc thi
               </TabsTrigger>
               <TabsTrigger
                 value="users"
                 indicatorClassName="bg-[#111318]"
-                className="text-slate-600 data-[state=active]:text-white"
+                className="text-xs text-slate-600 data-[state=active]:text-white whitespace-nowrap"
               >
-                <Users className="h-3.5 w-3.5" />
-                Tài khoản &amp; Mật khẩu
+                <Users className="h-3.5 w-3.5 shrink-0" />
+                Tài khoản
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -244,12 +245,14 @@ export default function AdminSettingsPage() {
                       <Input
                         id="maxSessionsPerDay"
                         type="number"
+                        inputMode="numeric"
                         min={1}
                         max={20}
                         value={maxSessionsPerDay}
                         onChange={(e) =>
                           setMaxSessionsPerDay(Number(e.target.value))
                         }
+                        className="h-11 font-bold tabular-nums"
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -259,12 +262,14 @@ export default function AdminSettingsPage() {
                       <Input
                         id="minDurationMinutes"
                         type="number"
+                        inputMode="numeric"
                         min={1}
                         max={1440}
                         value={minDurationMinutes}
                         onChange={(e) =>
                           setMinDurationMinutes(Number(e.target.value))
                         }
+                        className="h-11 font-bold tabular-nums"
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -274,12 +279,14 @@ export default function AdminSettingsPage() {
                       <Input
                         id="submitWindowHours"
                         type="number"
+                        inputMode="numeric"
                         min={1}
                         max={168}
                         value={submitWindowHours}
                         onChange={(e) =>
                           setSubmitWindowHours(Number(e.target.value))
                         }
+                        className="h-11 font-bold tabular-nums"
                       />
                     </div>
                   </div>
@@ -332,9 +339,15 @@ export default function AdminSettingsPage() {
                             addKeyword();
                           }
                         }}
-                        placeholder="Nhập từ khóa hoặc #hashtag mới (VD: #DXMDVietnam)..."
+                        placeholder="Nhập từ khóa hoặc #hashtag mới..."
+                        className="h-11"
                       />
-                      <Button type="button" variant="outline" onClick={addKeyword}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={addKeyword}
+                        className="h-11 shrink-0 px-4"
+                      >
                         <Plus className="h-4 w-4" />
                         Thêm
                       </Button>
@@ -344,16 +357,16 @@ export default function AdminSettingsPage() {
                       {projectKeywords.map((kw) => (
                         <span
                           key={kw}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#171C1B] px-3 py-1 text-xs font-semibold text-white"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#171C1B] pl-3 pr-1.5 py-1 text-xs font-semibold text-white"
                         >
                           {kw}
                           <button
                             type="button"
                             onClick={() => removeKeyword(kw)}
                             aria-label={`Xóa ${kw}`}
-                            className="rounded-full p-0.5 hover:bg-white/20"
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-white/20 active:scale-90"
                           >
-                            <X className="h-3 w-3" />
+                            <X className="h-3.5 w-3.5" />
                           </button>
                         </span>
                       ))}
@@ -363,7 +376,7 @@ export default function AdminSettingsPage() {
                   <Button
                     type="submit"
                     size="lg"
-                    className="h-12 rounded-full bg-[#111318] px-6 text-white font-bold shadow-[0_8px_22px_rgba(17,19,24,0.14)] hover:bg-slate-800"
+                    className="h-12 w-full sm:w-auto rounded-full bg-[#111318] px-6 text-white font-bold shadow-[0_8px_22px_rgba(17,19,24,0.14)] hover:bg-slate-800"
                     disabled={updateMutation.isPending}
                   >
                     {updateMutation.isPending ? (
@@ -396,20 +409,21 @@ export default function AdminSettingsPage() {
                     tài khoản Quản trị.
                   </CardDescription>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="relative w-full sm:w-64">
-                    <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <div className="relative flex-1 sm:w-64">
+                    <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
                     <Input
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
                       placeholder="Tìm tên, SĐT, mã NV..."
-                      className="pl-9 bg-white"
+                      className="h-11 pl-9 bg-white"
                     />
                   </div>
                   <Button
                     type="button"
                     variant="outline"
                     size="icon"
+                    className="h-11 w-11 shrink-0"
                     onClick={() => void refetchUsers()}
                     title="Làm mới danh sách"
                   >
@@ -477,7 +491,7 @@ export default function AdminSettingsPage() {
                         variant="outline"
                         size="sm"
                         onClick={() => openResetModal(u)}
-                        className="shrink-0 rounded-full border-slate-300 font-semibold"
+                        className="h-10 w-full sm:w-auto shrink-0 rounded-full border-slate-300 font-semibold"
                       >
                         <KeyRound className="h-3.5 w-3.5" />
                         Đặt lại mật khẩu
@@ -522,12 +536,13 @@ export default function AdminSettingsPage() {
                   onChange={(e) => setResetNewPassword(e.target.value)}
                   minLength={6}
                   required
-                  className="font-mono"
+                  className="h-11 font-mono"
                 />
                 <Button
                   type="button"
                   variant="outline"
                   size="icon"
+                  className="h-11 w-11 shrink-0"
                   onClick={() => setResetNewPassword(generateFriendlyPassword())}
                   title="Tạo mật khẩu ngẫu nhiên"
                 >
@@ -537,6 +552,7 @@ export default function AdminSettingsPage() {
                   type="button"
                   variant="outline"
                   size="icon"
+                  className="h-11 w-11 shrink-0"
                   onClick={() => void handleCopyPassword()}
                   title="Copy mật khẩu"
                 >
@@ -553,10 +569,11 @@ export default function AdminSettingsPage() {
               </p>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-2">
               <Button
                 type="button"
                 variant="outline"
+                className="h-11 rounded-full"
                 onClick={() => setResetTarget(null)}
               >
                 Hủy
@@ -564,7 +581,7 @@ export default function AdminSettingsPage() {
               <Button
                 type="submit"
                 disabled={resetPasswordMutation.isPending}
-                className="bg-[#111318] text-white hover:bg-slate-800"
+                className="h-11 rounded-full bg-[#111318] text-white hover:bg-slate-800"
               >
                 {resetPasswordMutation.isPending ? (
                   <>

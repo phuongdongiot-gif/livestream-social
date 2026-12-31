@@ -11,6 +11,7 @@ import {
   Minus,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Trash2,
   X,
 } from 'lucide-react';
@@ -72,7 +73,7 @@ function SelectionCheckbox({
         onChange();
       }}
       className={cn(
-        'inline-flex h-5 w-5 items-center justify-center rounded-md border-2 transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111318]',
+        'relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111318] before:absolute before:-inset-2.5 before:content-[""]',
         isActive
           ? 'border-[#111318] bg-[#111318] text-white shadow-xs'
           : 'border-slate-300 bg-white hover:border-[#111318]/60',
@@ -95,6 +96,7 @@ export default function AdminSubmissionsPage() {
   const [dateTo, setDateTo] = useState('');
   const [page, setPage] = useState(1);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const debouncedSearch = useDebounce(search, 250);
 
@@ -119,12 +121,14 @@ export default function AdminSubmissionsPage() {
 
   const selection = useBulkSelection(visibleIds);
 
+  const activeExtraFilterCount =
+    (status !== 'ALL' ? 1 : 0) +
+    (platform !== 'ALL' ? 1 : 0) +
+    (dateFrom !== '' ? 1 : 0) +
+    (dateTo !== '' ? 1 : 0);
+
   const hasActiveFilters =
-    status !== 'ALL' ||
-    platform !== 'ALL' ||
-    search.trim() !== '' ||
-    dateFrom !== '' ||
-    dateTo !== '';
+    activeExtraFilterCount > 0 || search.trim() !== '';
 
   const resetFilters = () => {
     setStatus('ALL');
@@ -293,14 +297,14 @@ export default function AdminSubmissionsPage() {
 
   return (
     <AdminShell>
-      <div className="space-y-6 pb-20">
+      <div className="space-y-5 sm:space-y-6 pb-20 min-w-0">
         {/* Editorial Clean Header Row matching Dashboard */}
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#111318]">
+        <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
+            <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight text-[#111318]">
               Tất cả Bài nộp
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-xs sm:text-sm text-slate-500">
               Tổng cộng{' '}
               <strong className="text-[#111318] tabular-nums">
                 {formatNumber(totalCount)}
@@ -309,7 +313,7 @@ export default function AdminSubmissionsPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             {hasActiveFilters && (
               <button
                 type="button"
@@ -326,7 +330,7 @@ export default function AdminSubmissionsPage() {
               type="button"
               onClick={handleExportCsv}
               disabled={exportMutation.isPending}
-              className="group inline-flex h-11 items-center gap-2.5 rounded-full bg-[#111318] pl-1.5 pr-4 text-xs font-bold text-white shadow-[0_8px_22px_rgba(17,19,24,0.14)] hover:bg-slate-800 active:scale-[0.98] disabled:opacity-60 transition-all"
+              className="group flex-1 sm:flex-none inline-flex h-11 items-center justify-center gap-2.5 rounded-full bg-[#111318] pl-1.5 pr-4 text-xs font-bold text-white shadow-[0_8px_22px_rgba(17,19,24,0.14)] hover:bg-slate-800 active:scale-[0.98] disabled:opacity-60 transition-all"
             >
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#D9F7C6] text-[#162914] transition-transform group-hover:scale-105">
                 {exportMutation.isPending ? (
@@ -343,10 +347,53 @@ export default function AdminSubmissionsPage() {
           </div>
         </div>
 
-        {/* Dashboard-Style Airy White Filter Card */}
-        <section className="admin-card rounded-[28px] p-5 sm:p-6">
-          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="space-y-1.5">
+        {/* Dashboard-Style Airy White Filter Card (Collapsible Extra Filters on Mobile) */}
+        <section className="admin-card rounded-[28px] p-4 sm:p-6 space-y-3 sm:space-y-0">
+          {/* Mobile Search + Compact Filter Drawer Toggle */}
+          <div className="flex items-center gap-2 sm:hidden">
+            <div className="relative flex flex-1 items-center">
+              <Input
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Tìm tên, SĐT, mã NV..."
+                aria-label="Tìm kiếm bài nộp"
+                className="h-11 rounded-full border-transparent bg-[#F3F5F9] pl-4 pr-11 text-xs font-medium text-[#111318] placeholder:text-slate-400 focus-visible:border-slate-300 focus-visible:bg-white"
+              />
+              <span className="pointer-events-none absolute right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-[#111318] text-white">
+                <Search className="h-3.5 w-3.5" />
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen((v) => !v)}
+              aria-expanded={mobileFiltersOpen}
+              className={cn(
+                'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition-all active:scale-95',
+                mobileFiltersOpen || activeExtraFilterCount > 0
+                  ? 'border-[#111318] bg-[#111318] text-white'
+                  : 'border-slate-200 bg-white text-[#111318]',
+              )}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Lọc
+              {activeExtraFilterCount > 0 && (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-white text-[#111318] px-1 text-[10px] font-black tabular-nums">
+                  {activeExtraFilterCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          <div
+            className={cn(
+              'grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-5 sm:gap-3.5',
+              !mobileFiltersOpen && 'hidden sm:grid',
+            )}
+          >
+            <div className="hidden sm:block space-y-1.5">
               <Label
                 htmlFor="filter-search"
                 className="text-xs font-bold text-slate-600"
@@ -576,7 +623,7 @@ export default function AdminSubmissionsPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="rounded-full bg-white border-slate-200 text-[#111318] hover:bg-slate-50"
+                  className="h-10 rounded-full bg-white border-slate-200 px-4 text-[#111318] hover:bg-slate-50"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
@@ -585,7 +632,7 @@ export default function AdminSubmissionsPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="rounded-full bg-white border-slate-200 text-[#111318] hover:bg-slate-50"
+                  className="h-10 rounded-full bg-white border-slate-200 px-4 text-[#111318] hover:bg-slate-50"
                   disabled={page >= data.totalPages}
                   onClick={() => setPage((p) => p + 1)}
                 >
@@ -597,7 +644,7 @@ export default function AdminSubmissionsPage() {
         )}
       </div>
 
-      {/* Floating Bulk Action Bar (Spring Slide-Up when >= 1 selected) */}
+      {/* Floating Bulk Action Bar (Spring Slide-Up above Mobile Bottom Nav) */}
       <AnimatePresence>
         {selection.selectedCount > 0 && (
           <motion.div
@@ -606,32 +653,32 @@ export default function AdminSubmissionsPage() {
             exit={{ opacity: 0, y: 20, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 460, damping: 32 }}
             data-testid="bulk-action-bar"
-            className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-slate-800/40 bg-[#111318] py-2 pl-3 pr-2.5 text-white shadow-[0_18px_42px_rgba(17,19,24,0.32)]"
+            className="fixed bottom-[84px] lg:bottom-6 left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2 sm:gap-2.5 rounded-full border border-slate-800/40 bg-[#111318] py-2 pl-2.5 pr-2 sm:pl-3 sm:pr-2.5 text-white shadow-[0_18px_42px_rgba(17,19,24,0.32)]"
           >
-            <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-[#D7D9FF] px-2 text-xs font-extrabold text-[#141628] tabular-nums">
+            <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-[#D7D9FF] px-2 text-xs font-extrabold text-[#141628] tabular-nums">
               {selection.selectedCount}
             </span>
-            <span className="text-xs font-semibold whitespace-nowrap pr-1">
-              bài nộp đã chọn
+            <span className="text-xs font-semibold whitespace-nowrap pr-0.5">
+              <span className="hidden sm:inline">bài nộp </span>đã chọn
             </span>
 
             <button
               type="button"
               onClick={selection.clear}
-              className="inline-flex h-9 items-center gap-1 rounded-full bg-white/10 px-3 text-xs font-bold text-white/85 hover:bg-white/20 active:scale-95 transition-all whitespace-nowrap"
+              className="inline-flex h-10 items-center gap-1 rounded-full bg-white/10 px-3 text-xs font-bold text-white/85 hover:bg-white/20 active:scale-95 transition-all whitespace-nowrap shrink-0"
             >
               <X className="h-3.5 w-3.5" />
-              Bỏ chọn
+              <span className="hidden sm:inline">Bỏ chọn</span>
             </button>
 
             <button
               type="button"
               data-testid="bulk-delete-open-btn"
               onClick={() => setConfirmDeleteOpen(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-rose-500 px-4 text-xs font-bold text-white shadow-sm hover:bg-rose-600 active:scale-95 transition-all whitespace-nowrap"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-rose-500 px-3.5 sm:px-4 text-xs font-bold text-white shadow-sm hover:bg-rose-600 active:scale-95 transition-all whitespace-nowrap shrink-0"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Xóa hàng loạt
+              Xóa<span className="hidden sm:inline"> hàng loạt</span>
             </button>
           </motion.div>
         )}

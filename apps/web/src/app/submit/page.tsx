@@ -8,6 +8,7 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  ClipboardPaste,
   Clock,
   Copy,
   Edit3,
@@ -204,6 +205,26 @@ function SubmitPageContent() {
     }
   };
 
+  const handlePasteChannelUrl = async () => {
+    try {
+      const text = (await navigator.clipboard.readText()).trim();
+      if (!text) {
+        toast.info('Bộ nhớ tạm đang trống. Hãy sao chép link LIVE rồi bấm dán.');
+        return;
+      }
+      setChannelUrl(text);
+      if (channelError) setChannelError(null);
+      if (text.toLowerCase().includes('facebook.com') || text.toLowerCase().includes('fb.watch')) {
+        setPlatform(Platform.FACEBOOK);
+      } else if (text.toLowerCase().includes('tiktok.com')) {
+        setPlatform(Platform.TIKTOK);
+      }
+      toast.success('Đã dán đường dẫn LIVE!');
+    } catch {
+      toast.error('Trình duyệt chưa cấp quyền dán nhanh. Vui lòng chạm giữ ô nhập để dán.');
+    }
+  };
+
   const handleRegisterLink = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedUrl = channelUrl.trim();
@@ -324,9 +345,9 @@ function SubmitPageContent() {
 
   return (
     <AppShell>
-      <div className="grid gap-5 lg:grid-cols-12 items-start">
-        {/* LEFT COLUMN (4/12): 6-Part Daily Progress Tracker + Quick-Copy Hashtags */}
-        <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
+      <div className="grid gap-5 lg:grid-cols-12 items-start min-w-0">
+        {/* LEFT COLUMN (4/12): 6-Part Daily Progress Tracker + Quick-Copy Hashtags (Below Form on Mobile so Form is Above the Fold!) */}
+        <aside className="order-2 lg:order-1 lg:col-span-4 space-y-4 lg:sticky lg:top-24 min-w-0">
           <section className="pop-card-marigold rounded-[28px] p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center rounded-full bg-[#9CE2EB] px-3 py-0.5 text-[11px] font-black uppercase tracking-wider text-[#4E1313]">
@@ -531,12 +552,27 @@ function SubmitPageContent() {
           </section>
         </aside>
 
-        {/* RIGHT COLUMN (8/12): Active Session 2-Step Workspace */}
-        <section className="lg:col-span-8 pop-card rounded-[28px] p-5 sm:p-6 space-y-5">
+        {/* RIGHT COLUMN (8/12): Active Session 2-Step Workspace (First Above-the-Fold on Mobile!) */}
+        <section className="order-1 lg:order-2 lg:col-span-8 pop-card rounded-[28px] p-4 sm:p-6 space-y-4 sm:space-y-5 min-w-0">
+          {/* Compact 1-Line Daily Progress Pill on Mobile (Full Tracker Card is right below) */}
+          <div className="lg:hidden rounded-2xl bg-[#FFA928]/25 border border-[#4E1313]/12 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="inline-flex h-7 shrink-0 items-center rounded-full bg-[#4E1313] px-2.5 text-[11px] font-black text-[#FFA928] tabular-nums">
+                {completedStepsToday}/{totalStepsPerDay} phần
+              </span>
+              <span className="text-xs font-extrabold text-[#4E1313] truncate">
+                {isAllPartsDone ? 'Đã đủ chỉ tiêu hôm nay!' : `Còn ${totalStepsPerDay - completedStepsToday} bước hôm nay`}
+              </span>
+            </div>
+            <span className="shrink-0 text-[11px] font-black text-[#4E1313]/75 tabular-nums">
+              {progressPct}%
+            </span>
+          </div>
+
           {/* Quick Session Slot Switcher Pills */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-xl font-black text-[#4E1313] flex items-center gap-2">
+              <h2 className="text-lg sm:text-xl font-black text-[#4E1313] flex items-center gap-2">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#FF9EC9] text-[#4E1313]">
                   <UploadCloud className="h-5 w-5" />
                 </span>
@@ -568,7 +604,7 @@ function SubmitPageContent() {
                     data-testid={`slot-tab-${slotNum}`}
                     onClick={() => setActiveSlot(slotNum)}
                     className={cn(
-                      'inline-flex items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-black transition-all whitespace-nowrap cursor-pointer',
+                      'inline-flex min-h-[42px] items-center justify-center gap-1 rounded-full px-2.5 sm:px-3 py-1.5 text-xs font-black transition-all whitespace-nowrap cursor-pointer active:scale-95',
                       active
                         ? 'bg-[#4E1313] text-[#FFA928] shadow-xs'
                         : 'text-[#4E1313]/70 hover:text-[#4E1313]',
@@ -677,26 +713,26 @@ function SubmitPageContent() {
                 <Label className="text-sm font-black text-[#4E1313]">
                   1. Chọn nền tảng phát LIVE
                 </Label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                   <button
                     type="button"
                     data-testid="platform-tiktok"
                     onClick={() => setPlatform(Platform.TIKTOK)}
                     className={cn(
-                      'relative flex items-center gap-3 rounded-[20px] border-2 px-3.5 py-3 transition-all text-left active:scale-[0.98] cursor-pointer',
+                      'relative flex items-center gap-2.5 sm:gap-3 rounded-[20px] border-2 px-3 py-3 sm:px-3.5 transition-all text-left active:scale-[0.98] cursor-pointer min-h-[64px]',
                       platform === Platform.TIKTOK
                         ? 'border-[#4E1313] bg-[#FF9EC9]/55 shadow-xs'
                         : 'border-[#4E1313]/12 bg-[#FFF9F0] hover:bg-[#FF9EC9]/20',
                     )}
                   >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#4E1313] text-[#FFF9F0]">
-                      <PlatformIcon platform={Platform.TIKTOK} className="h-5 w-5" />
+                    <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-2xl bg-[#4E1313] text-[#FFF9F0]">
+                      <PlatformIcon platform={Platform.TIKTOK} className="h-4 w-4 sm:h-5 sm:w-5" />
                     </div>
-                    <div className="min-w-0 pr-5">
-                      <p className="text-sm font-black text-[#4E1313] whitespace-nowrap">
+                    <div className="min-w-0 pr-4">
+                      <p className="text-xs sm:text-sm font-black text-[#4E1313] truncate">
                         TikTok Live
                       </p>
-                      <p className="text-[11px] font-semibold text-[#4E1313]/70 whitespace-nowrap">
+                      <p className="text-[10px] sm:text-[11px] font-semibold text-[#4E1313]/70 truncate">
                         TikTok Studio
                       </p>
                     </div>
@@ -705,7 +741,7 @@ function SubmitPageContent() {
                         initial={{ scale: 0.5, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         transition={{ type: 'spring', stiffness: 560, damping: 28 }}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full bg-[#4E1313] text-[#FFA928]"
+                        className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full bg-[#4E1313] text-[#FFA928]"
                       >
                         <Check className="h-3 w-3 stroke-[3]" />
                       </motion.span>
@@ -717,20 +753,20 @@ function SubmitPageContent() {
                     data-testid="platform-facebook"
                     onClick={() => setPlatform(Platform.FACEBOOK)}
                     className={cn(
-                      'relative flex items-center gap-3 rounded-[20px] border-2 px-3.5 py-3 transition-all text-left active:scale-[0.98] cursor-pointer',
+                      'relative flex items-center gap-2.5 sm:gap-3 rounded-[20px] border-2 px-3 py-3 sm:px-3.5 transition-all text-left active:scale-[0.98] cursor-pointer min-h-[64px]',
                       platform === Platform.FACEBOOK
                         ? 'border-[#4E1313] bg-[#9CE2EB]/65 shadow-xs'
                         : 'border-[#4E1313]/12 bg-[#FFF9F0] hover:bg-[#9CE2EB]/25',
                     )}
                   >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sky-600 text-white">
-                      <PlatformIcon platform={Platform.FACEBOOK} className="h-5 w-5" />
+                    <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-2xl bg-sky-600 text-white">
+                      <PlatformIcon platform={Platform.FACEBOOK} className="h-4 w-4 sm:h-5 sm:w-5" />
                     </div>
-                    <div className="min-w-0 pr-5">
-                      <p className="text-sm font-black text-[#4E1313] whitespace-nowrap">
+                    <div className="min-w-0 pr-4">
+                      <p className="text-xs sm:text-sm font-black text-[#4E1313] truncate">
                         Facebook Live
                       </p>
-                      <p className="text-[11px] font-semibold text-[#4E1313]/70 whitespace-nowrap">
+                      <p className="text-[10px] sm:text-[11px] font-semibold text-[#4E1313]/70 truncate">
                         Page / Cá nhân
                       </p>
                     </div>
@@ -739,7 +775,7 @@ function SubmitPageContent() {
                         initial={{ scale: 0.5, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         transition={{ type: 'spring', stiffness: 560, damping: 28 }}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full bg-[#4E1313] text-[#FFA928]"
+                        className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full bg-[#4E1313] text-[#FFA928]"
                       >
                         <Check className="h-3 w-3 stroke-[3]" />
                       </motion.span>
@@ -752,23 +788,36 @@ function SubmitPageContent() {
                 <Label htmlFor="channelUrl" className="text-sm font-black text-[#4E1313]">
                   2. Đường dẫn kênh / phiên LIVE *
                 </Label>
-                <div className="relative">
-                  <Link2 className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#4E1313]/45" />
-                  <Input
-                    id="channelUrl"
-                    type="url"
-                    value={channelUrl}
-                    onChange={(e) => {
-                      setChannelUrl(e.target.value);
-                      if (channelError) setChannelError(null);
-                    }}
-                    placeholder={
-                      platform === Platform.TIKTOK
-                        ? 'https://www.tiktok.com/@tenkenh/live'
-                        : 'https://www.facebook.com/tenpage/videos/...'
-                    }
-                    className="h-11 pl-10 border-2 border-[#4E1313]/15 bg-[#FFF9F0]/60 text-[#4E1313] focus-visible:border-[#4E1313]"
-                  />
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1 min-w-0">
+                    <Link2 className="pointer-events-none absolute left-3.5 top-4 h-4 w-4 text-[#4E1313]/45" />
+                    <Input
+                      id="channelUrl"
+                      type="url"
+                      inputMode="url"
+                      autoComplete="url"
+                      value={channelUrl}
+                      onChange={(e) => {
+                        setChannelUrl(e.target.value);
+                        if (channelError) setChannelError(null);
+                      }}
+                      placeholder={
+                        platform === Platform.TIKTOK
+                          ? 'https://www.tiktok.com/@tenkenh/live'
+                          : 'https://www.facebook.com/tenpage/videos/...'
+                      }
+                      className="h-12 text-base sm:text-sm pl-10 border-2 border-[#4E1313]/15 bg-[#FFF9F0]/60 text-[#4E1313] focus-visible:border-[#4E1313]"
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void handlePasteChannelUrl()}
+                    className="h-12 shrink-0 rounded-2xl border-2 border-[#4E1313]/15 bg-[#FFF9F0] px-3.5 text-xs font-black text-[#4E1313] hover:bg-[#FFA928]/25 active:scale-95"
+                  >
+                    <ClipboardPaste className="h-4 w-4 shrink-0" />
+                    <span>Dán</span>
+                  </Button>
                 </div>
                 {channelError && (
                   <p className="flex items-center gap-1.5 text-xs font-bold text-rose-700">
@@ -942,28 +991,28 @@ function SubmitPageContent() {
                 )}
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-2xl bg-[#FFF9F0] border border-[#4E1313]/10 p-3.5">
-                  <p className="text-xs font-bold text-[#4E1313]/65 flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" /> Thời lượng
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                <div className="rounded-2xl bg-[#FFF9F0] border border-[#4E1313]/10 p-2.5 sm:p-3.5">
+                  <p className="text-[11px] sm:text-xs font-bold text-[#4E1313]/65 flex items-center gap-1">
+                    <Clock className="h-3.5 w-3.5 shrink-0" /> Thời lượng
                   </p>
-                  <p className="mt-1 text-lg font-black text-[#4E1313] tabular-nums">
+                  <p className="mt-1 text-base sm:text-lg font-black text-[#4E1313] tabular-nums">
                     {formatDuration(activeSession.durationMinutes)}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-[#9CE2EB]/35 border border-[#4E1313]/10 p-3.5">
-                  <p className="text-xs font-bold text-[#4E1313]/65 flex items-center gap-1">
-                    <Eye className="h-3.5 w-3.5" /> Lượt xem
+                <div className="rounded-2xl bg-[#9CE2EB]/35 border border-[#4E1313]/10 p-2.5 sm:p-3.5">
+                  <p className="text-[11px] sm:text-xs font-bold text-[#4E1313]/65 flex items-center gap-1">
+                    <Eye className="h-3.5 w-3.5 shrink-0" /> Lượt xem
                   </p>
-                  <p className="mt-1 text-lg font-black text-[#4E1313] tabular-nums">
+                  <p className="mt-1 text-base sm:text-lg font-black text-[#4E1313] tabular-nums">
                     {formatNumber(activeSession.viewsCount)}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-[#FF9EC9]/35 border border-[#4E1313]/10 p-3.5">
-                  <p className="text-xs font-bold text-[#4E1313]/65 flex items-center gap-1">
-                    <Heart className="h-3.5 w-3.5" /> Tương tác
+                <div className="rounded-2xl bg-[#FF9EC9]/35 border border-[#4E1313]/10 p-2.5 sm:p-3.5">
+                  <p className="text-[11px] sm:text-xs font-bold text-[#4E1313]/65 flex items-center gap-1">
+                    <Heart className="h-3.5 w-3.5 shrink-0" /> Tương tác
                   </p>
-                  <p className="mt-1 text-lg font-black text-[#4E1313] tabular-nums">
+                  <p className="mt-1 text-base sm:text-lg font-black text-[#4E1313] tabular-nums">
                     {formatNumber(activeSession.interactionsCount)}
                   </p>
                 </div>

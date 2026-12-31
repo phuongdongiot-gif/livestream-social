@@ -95,11 +95,11 @@ export function AppShell({
   };
 
   return (
-    <div className="theme-contestant min-h-screen flex flex-col pb-24 md:pb-10">
+    <div className="theme-contestant min-h-screen flex flex-col pb-28 md:pb-10">
       <RouteProgressBar active={isNavigating} variant="contestant" />
       {/* Playful Wuffi-style Top Header */}
-      <header className="sticky top-0 z-40 px-4 pt-3 pb-2 sm:px-6">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full border-2 border-[#4E1313]/10 bg-white/90 px-3 sm:px-4 backdrop-blur-md shadow-[0_8px_24px_rgba(78,19,19,0.06)]">
+      <header className="sticky top-0 z-40 px-3 sm:px-6 pt-2.5 sm:pt-3 pb-2">
+        <div className="mx-auto flex h-13 sm:h-14 max-w-6xl items-center justify-between gap-2.5 sm:gap-3 rounded-full border-2 border-[#4E1313]/10 bg-white/92 px-2.5 sm:px-4 backdrop-blur-md shadow-[0_8px_24px_rgba(78,19,19,0.06)]">
           {/* Playful Brand Mark */}
           <Link
             href="/"
@@ -167,12 +167,19 @@ export function AppShell({
                 {user.role === UserRole.ADMIN && (
                   <Link
                     href="/admin"
-                    className="md:hidden inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#FF9EC9] px-3 text-xs font-extrabold text-[#4E1313]"
+                    className="md:hidden inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#FF9EC9] px-3 text-xs font-extrabold text-[#4E1313] active:scale-95 transition-transform"
                   >
                     <ShieldCheck className="h-3.5 w-3.5" />
                     Admin
                   </Link>
                 )}
+                <Link
+                  href="/account"
+                  aria-label={`Tài khoản ${user.fullName}`}
+                  className="sm:hidden inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#4E1313] text-xs font-black text-[#FFA928] shadow-xs active:scale-95 transition-transform"
+                >
+                  {user.fullName.charAt(0).toUpperCase()}
+                </Link>
                 <Link
                   href="/account"
                   className="hidden sm:inline-flex items-center gap-2 rounded-full border-2 border-[#4E1313]/10 bg-[#FFF9F0] pl-1 pr-3 py-1 text-xs font-extrabold text-[#4E1313] hover:bg-[#FFA928]/25 transition-colors"
@@ -199,14 +206,14 @@ export function AppShell({
                   href="/login"
                   className={cn(
                     buttonVariants({ variant: 'ghost', size: 'sm' }),
-                    'text-[#4E1313] font-extrabold hover:bg-[#FFA928]/20',
+                    'min-h-[40px] px-3 text-[#4E1313] font-extrabold hover:bg-[#FFA928]/20',
                   )}
                 >
                   Đăng nhập
                 </Link>
                 <Link
                   href="/register"
-                  className="inline-flex h-9 items-center justify-center rounded-full bg-[#4E1313] px-4 text-xs font-extrabold text-[#FFF9F0] shadow-xs hover:bg-[#6A1B1B] transition-colors"
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#4E1313] px-4 text-xs font-extrabold text-[#FFF9F0] shadow-xs hover:bg-[#6A1B1B] active:scale-95 transition-all"
                 >
                   Đăng ký
                 </Link>
@@ -226,10 +233,11 @@ export function AppShell({
         {children}
       </main>
 
-      {/* Mobile Tactile Floating Dock (Deep Espresso + Spring Marigold Active Pill) */}
+      {/* Mobile Tactile Floating Dock (Deep Espresso + Spring Marigold Active Pill + Safe Area) */}
       <LayoutGroup id="wuffi-mobile-dock-group">
         <nav
-          className="fixed bottom-3 inset-x-3 z-40 rounded-full bg-[#4E1313] p-1.5 shadow-[0_14px_32px_rgba(78,19,19,0.32)] md:hidden"
+          className="fixed inset-x-3 z-40 rounded-full bg-[#4E1313] p-1.5 shadow-[0_14px_32px_rgba(78,19,19,0.32)] md:hidden"
+          style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
           aria-label="Điều hướng di động"
         >
           <div className="grid grid-cols-4 gap-1">
@@ -244,10 +252,10 @@ export function AppShell({
                   prefetch={false}
                   onClick={() => handleNavClick(item.href, targetHref)}
                   className={cn(
-                    'relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-extrabold transition-colors active:scale-95',
+                    'relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-extrabold transition-colors active:scale-95',
                     active
                       ? 'text-[#4E1313]'
-                      : 'text-[#FFF9F0]/75 hover:text-[#FFF9F0]',
+                      : 'text-[#FFF9F0]/80 hover:text-[#FFF9F0]',
                   )}
                 >
                   {active && (

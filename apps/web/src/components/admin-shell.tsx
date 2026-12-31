@@ -28,11 +28,11 @@ import { buildLoginRedirectUrl } from '@/utils/auth-redirect';
 import { cn } from '@/utils/cn';
 
 const ADMIN_NAV = [
-  { href: '/admin', label: 'Tổng quan', icon: LayoutDashboard },
-  { href: '/admin/review', label: 'Duyệt bài', icon: CheckSquare, hasBadge: true },
-  { href: '/admin/submissions', label: 'Bài nộp', icon: ListFilter },
-  { href: '/admin/logs', label: 'API & Log', icon: Activity },
-  { href: '/admin/settings', label: 'Thể lệ', icon: Settings },
+  { href: '/admin', label: 'Tổng quan', mobileLabel: 'Tổng quan', icon: LayoutDashboard },
+  { href: '/admin/review', label: 'Duyệt bài', mobileLabel: 'Duyệt bài', icon: CheckSquare, hasBadge: true },
+  { href: '/admin/submissions', label: 'Bài nộp', mobileLabel: 'Bài nộp', icon: ListFilter },
+  { href: '/admin/logs', label: 'API & Log', mobileLabel: 'API & Log', icon: Activity },
+  { href: '/admin/settings', label: 'Thể lệ', mobileLabel: 'Cài đặt', icon: Settings },
 ];
 
 export function AdminShell({
@@ -122,20 +122,31 @@ export function AdminShell({
 
   const pendingCount = overview?.needsReviewCount ?? 0;
 
+  const currentNavItem =
+    ADMIN_NAV.find((item) => item.href === activePathname) ?? ADMIN_NAV[0];
+
   return (
-    <div className="theme-admin min-h-screen flex flex-col pb-12">
+    <div className="theme-admin min-h-screen flex flex-col pb-24 lg:pb-12">
       <RouteProgressBar active={isNavigating} variant="admin" />
-      {/* Top Bar matching Reference Image 2 (Logo left, Pill Tabs center with Black Active Pill, Icons + Avatar right) */}
-      <header className="sticky top-0 z-40 px-4 pt-3 pb-2.5 sm:px-6 lg:px-8 bg-[#f6f8fc]/90 backdrop-blur-md border-b border-slate-200/50 lg:bg-transparent lg:backdrop-blur-none lg:border-b-0">
-        <div className="mx-auto max-w-[1380px] space-y-2.5">
-          <div className="flex h-14 items-center justify-between gap-3">
-            {/* Minimal Black Square Brand Mark (Image 2 Style) */}
+      {/* Top Bar: Slim 1-row on Mobile (Bottom Tab Bar handles navigation), Full Pill Nav on Desktop */}
+      <header className="sticky top-0 z-40 px-4 py-2.5 sm:px-6 lg:px-8 lg:pt-3 lg:pb-2 bg-[#f6f8fc]/92 backdrop-blur-md border-b border-slate-200/60 lg:bg-transparent lg:backdrop-blur-none lg:border-b-0">
+        <div className="mx-auto max-w-[1380px]">
+          <div className="flex h-12 lg:h-14 items-center justify-between gap-2.5">
+            {/* Minimal Black Square Brand Mark + Current Section on Mobile */}
             <Link
               href="/admin"
               aria-label="Trang quản trị"
-              className="flex items-center shrink-0 transition-transform active:scale-95"
+              className="flex items-center gap-2.5 min-w-0 shrink-0 transition-transform active:scale-95"
             >
-              <BrandMark variant="admin" className="h-10 w-10 shadow-sm" />
+              <BrandMark variant="admin" className="h-9 w-9 lg:h-10 lg:w-10 shadow-sm shrink-0" />
+              <div className="lg:hidden min-w-0">
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 leading-none">
+                  Admin Studio
+                </p>
+                <p className="text-sm font-extrabold text-[#111318] truncate leading-tight mt-0.5">
+                  {currentNavItem.label}
+                </p>
+              </div>
             </Link>
 
             {/* Centered Pill Nav with Black Active Tab (Desktop) */}
@@ -228,46 +239,6 @@ export function AdminShell({
               </Button>
             </div>
           </div>
-
-          {/* Mobile 44px Pill Nav */}
-          <LayoutGroup id="admin-mobile-nav-group">
-            <nav
-              aria-label="Điều hướng quản trị di động"
-              className="grid grid-cols-5 gap-1 rounded-full bg-white p-1 shadow-xs border border-slate-200/70 lg:hidden"
-            >
-              {ADMIN_NAV.map((item) => {
-                const active = activePathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    prefetch={false}
-                    onClick={() => setPendingHref(item.href)}
-                    className={cn(
-                      'relative flex min-h-[42px] items-center justify-center rounded-full px-1 text-[10px] sm:text-[11px] font-bold whitespace-nowrap transition-colors active:scale-95',
-                      active
-                        ? 'text-white'
-                        : 'text-slate-600 hover:text-[#111318]',
-                    )}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="admin-mobile-pill"
-                        transition={{
-                          type: 'spring',
-                          stiffness: 380,
-                          damping: 30,
-                          mass: 0.75,
-                        }}
-                        className="absolute inset-0 rounded-full bg-[#111318]"
-                      />
-                    )}
-                    <span className="relative z-10">{item.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-          </LayoutGroup>
         </div>
       </header>
 
@@ -336,6 +307,67 @@ export function AdminShell({
           {children}
         </main>
       </div>
+
+      {/* Mobile Floating Bottom Tab Bar (Thumb-Friendly 52px Touch Targets + Live Badge) */}
+      <LayoutGroup id="admin-mobile-bottom-nav-group">
+        <nav
+          aria-label="Điều hướng quản trị di động"
+          className="fixed inset-x-3 bottom-3 z-40 lg:hidden"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+        >
+          <div className="mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[26px] border border-slate-200/80 bg-white/95 p-1.5 shadow-[0_14px_38px_rgba(17,19,24,0.16)] backdrop-blur-xl">
+            {ADMIN_NAV.map((item) => {
+              const Icon = item.icon;
+              const active = activePathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch={false}
+                  onClick={() => setPendingHref(item.href)}
+                  className={cn(
+                    'relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-[20px] px-1 text-[10px] font-bold transition-colors active:scale-95',
+                    active
+                      ? 'text-white'
+                      : 'text-slate-500 hover:text-[#111318]',
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="admin-mobile-bottom-pill"
+                      transition={{
+                        type: 'spring',
+                        stiffness: 420,
+                        damping: 32,
+                        mass: 0.72,
+                      }}
+                      className="absolute inset-0 rounded-[20px] bg-[#111318] shadow-sm"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center justify-center">
+                    <Icon className="h-[18px] w-[18px]" />
+                    {item.hasBadge && pendingCount > 0 && (
+                      <span
+                        className={cn(
+                          'absolute -right-2.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-black tabular-nums ring-2',
+                          active
+                            ? 'bg-rose-500 text-white ring-[#111318]'
+                            : 'bg-rose-500 text-white ring-white',
+                        )}
+                      >
+                        {pendingCount > 99 ? '99+' : pendingCount}
+                      </span>
+                    )}
+                  </span>
+                  <span className="relative z-10 leading-none truncate max-w-full">
+                    {item.mobileLabel}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      </LayoutGroup>
     </div>
   );
 }
