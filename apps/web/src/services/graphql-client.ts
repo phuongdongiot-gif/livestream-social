@@ -8,7 +8,6 @@ import {
   emitBackendStatusEvent,
   getEffectiveApiBaseUrl,
   getStoredToken,
-  isLikelyVercelWithoutBackend,
   setStoredToken,
 } from './http-client';
 
@@ -42,13 +41,8 @@ export async function graphqlRequest<
       const hasGraphQLErrors =
         Array.isArray(err.response.errors) && err.response.errors.length > 0;
 
-      // Proxy / Gateway / Unconfigured Vercel HTML error page instead of GraphQL JSON
-      if (
-        !hasGraphQLErrors &&
-        (httpStatus === 0 ||
-          httpStatus >= 502 ||
-          (httpStatus === 404 && isLikelyVercelWithoutBackend()))
-      ) {
+      // Proxy / Gateway HTML error page instead of GraphQL JSON
+      if (!hasGraphQLErrors && (httpStatus === 0 || httpStatus >= 502)) {
         emitBackendStatusEvent(false, BACKEND_OFFLINE_MESSAGE);
         throw new ApiError(httpStatus || 502, BACKEND_OFFLINE_MESSAGE, true);
       }

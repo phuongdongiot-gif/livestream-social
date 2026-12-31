@@ -220,10 +220,7 @@ httpClient.interceptors.response.use(
   (error) => {
     const normalized = normalizeApiError(error);
     const url = String(error?.config?.url || '');
-    const isUnconfiguredVercel404 =
-      normalized.statusCode === 404 && isLikelyVercelWithoutBackend();
-
-    if (isBackendUnreachableError(normalized) || isUnconfiguredVercel404) {
+    if (isBackendUnreachableError(normalized)) {
       emitBackendStatusEvent(false, normalized.message);
     } else if (normalized.statusCode >= 500) {
       captureBrowserException(normalized, {
@@ -232,7 +229,7 @@ httpClient.interceptors.response.use(
         statusCode: normalized.statusCode,
       });
     } else if (normalized.statusCode >= 200 && normalized.statusCode < 500) {
-      // Backend responded with a valid application-level HTTP code (400/401/403/404/409)
+      // Backend responded with a valid application-level HTTP code (400/401/403/404/409/429)
       emitBackendStatusEvent(true);
     }
 
