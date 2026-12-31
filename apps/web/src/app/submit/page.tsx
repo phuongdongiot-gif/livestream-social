@@ -725,7 +725,7 @@ function SubmitPageContent() {
                         : 'border-[#4E1313]/12 bg-[#FFF9F0] hover:bg-[#FF9EC9]/20',
                     )}
                   >
-                    <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-2xl bg-[#4E1313] text-[#FFF9F0]">
+                    <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#4E1313] text-[#FFF9F0]">
                       <PlatformIcon platform={Platform.TIKTOK} className="h-4 w-4 sm:h-5 sm:w-5" />
                     </div>
                     <div className="min-w-0 sm:pr-5">
@@ -759,7 +759,7 @@ function SubmitPageContent() {
                         : 'border-[#4E1313]/12 bg-[#FFF9F0] hover:bg-[#9CE2EB]/25',
                     )}
                   >
-                    <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-2xl bg-sky-600 text-white">
+                    <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-sky-600 text-white">
                       <PlatformIcon platform={Platform.FACEBOOK} className="h-4 w-4 sm:h-5 sm:w-5" />
                     </div>
                     <div className="min-w-0 sm:pr-5">
