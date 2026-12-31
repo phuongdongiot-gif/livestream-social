@@ -1,4 +1,6 @@
 import {
+  AdminCreateUserInput,
+  AdminDeleteUserResultDto,
   AdminLiveHoursFilterParams,
   AdminLiveHoursReportDto,
   AdminOverviewDto,
@@ -6,6 +8,7 @@ import {
   AdminResetPasswordResultDto,
   AdminReviewInput,
   AdminSubmissionsFilterParams,
+  AdminUpdateUserInput,
   AdminUserListItemDto,
   ContestConfigDto,
   ContestConfigInput,
@@ -13,6 +16,7 @@ import {
   LinkVerificationResultDto,
   PaginatedResponse,
   SubmissionDto,
+  UserRole,
 } from '@/types';
 import { graphqlRequest } from './graphql-client';
 import {
@@ -149,12 +153,46 @@ export const adminService = {
     return data;
   },
 
-  async getUsers(search?: string): Promise<AdminUserListItemDto[]> {
+  async getUsers(
+    search?: string,
+    role?: UserRole | 'ALL',
+  ): Promise<AdminUserListItemDto[]> {
+    const params: Record<string, string> = {};
+    if (search?.trim()) params.search = search.trim();
+    if (role && role !== 'ALL') params.role = role;
     const { data } = await httpClient.get<AdminUserListItemDto[]>(
       '/api/admin/users',
       {
-        params: search?.trim() ? { search: search.trim() } : undefined,
+        params: Object.keys(params).length > 0 ? params : undefined,
       },
+    );
+    return data;
+  },
+
+  async createUser(
+    payload: AdminCreateUserInput,
+  ): Promise<AdminUserListItemDto> {
+    const { data } = await httpClient.post<AdminUserListItemDto>(
+      '/api/admin/users',
+      payload,
+    );
+    return data;
+  },
+
+  async updateUser(
+    userId: string,
+    payload: AdminUpdateUserInput,
+  ): Promise<AdminUserListItemDto> {
+    const { data } = await httpClient.patch<AdminUserListItemDto>(
+      `/api/admin/users/${encodeURIComponent(userId)}`,
+      payload,
+    );
+    return data;
+  },
+
+  async deleteUser(userId: string): Promise<AdminDeleteUserResultDto> {
+    const { data } = await httpClient.delete<AdminDeleteUserResultDto>(
+      `/api/admin/users/${encodeURIComponent(userId)}`,
     );
     return data;
   },

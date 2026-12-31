@@ -1,6 +1,9 @@
 import type {
+  AdminCreateUserInput,
+  AdminDeleteUserResultDto,
   AdminResetPasswordInput,
   AdminResetPasswordResultDto,
+  AdminUpdateUserInput,
   AdminUserListItemDto,
   AuthResponse,
   ChangePasswordInput,
@@ -12,8 +15,11 @@ import type {
 } from 'shared';
 
 export type {
+  AdminCreateUserInput,
+  AdminDeleteUserResultDto,
   AdminResetPasswordInput,
   AdminResetPasswordResultDto,
+  AdminUpdateUserInput,
   AdminUserListItemDto,
   AuthResponse,
   ChangePasswordInput,

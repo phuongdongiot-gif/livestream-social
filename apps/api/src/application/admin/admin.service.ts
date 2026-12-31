@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   Logger,
@@ -8,6 +9,7 @@ import {
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import {
+  AdminDeleteUserResultDto,
   AdminOverviewDto,
   AdminResetPasswordResultDto,
   AdminUserListItemDto,
@@ -17,6 +19,7 @@ import {
   PaginatedResponse,
   SubmissionDto,
   SubmissionStatus,
+  UserRole,
 } from 'shared';
 import {
   DOMAIN_EVENTS,
@@ -48,9 +51,11 @@ import {
   parseVietnamDateStartUtc,
 } from '../../domain/timezone.util';
 import {
+  AdminCreateUserDto,
   AdminResetPasswordDto,
   AdminReviewDto,
   AdminSubmissionsQueryDto,
+  AdminUpdateUserDto,
   UpdateContestConfigDto,
 } from '../../presentation/admin/dto/admin.dto';
 import { ContestConfigService } from '../config/contest-config.service';
@@ -501,8 +506,179 @@ export class AdminService {
     return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}`;
   }
 
-  async listUsers(search?: string): Promise<AdminUserListItemDto[]> {
-    return this.userRepo.listUsersWithStats(search);
+  async listUsers(
+    search?: string,
+    role?: UserRole,
+  ): Promise<AdminUserListItemDto[]> {
+    return this.userRepo.listUsersWithStats(search, role);
+  }
+
+  async createUser(
+    dto: AdminCreateUserDto,
+    adminId: string,
+  ): Promise<AdminUserListItemDto> {
+    const normalizedPhone = dto.phone.trim();
+    const existing = await this.userRepo.findByPhone(normalizedPhone);
+    if (existing) {
+      throw new ConflictException('Số điện thoại này đã được đăng ký');
+    }
+
+    const passwordHash = await bcrypt.hash(dto.password, 10);
+    const role = dto.role ?? UserRole.CONTESTANT;
+    const created = await this.userRepo.create({
+      phone: normalizedPhone,
+      fullName: dto.fullName.trim(),
+      employeeCode: dto.employeeCode?.trim() || null,
+      role,
+      passwordHash,
+    });
+
+    this.logger.log(
+      `[Task:AdminCreateUser] Created id=${created.id} phone=${created.phone} name="${created.fullName}" role=${created.role} by admin=${adminId}`,
+    );
+
+    return {
+      id: created.id,
+      phone: created.phone,
+      fullName: created.fullName,
+      employeeCode: created.employeeCode,
+      role: created.role,
+      createdAt: created.createdAt.toISOString(),
+      submissionsCount: 0,
+      approvedSessionsCount: 0,
+    };
+  }
+
+  async updateUser(
+    targetUserId: string,
+    dto: AdminUpdateUserDto,
+    adminId: string,
+  ): Promise<AdminUserListItemDto> {
+    const existing = await this.userRepo.findById(targetUserId);
+    if (!existing) {
+      throw new NotFoundException('Không tìm thấy tài khoản người dùng');
+    }
+
+    const normalizedPhone = dto.phone.trim();
+    if (normalizedPhone !== existing.phone) {
+      const conflict = await this.userRepo.findByPhone(normalizedPhone);
+      if (conflict && conflict.id !== existing.id) {
+        throw new ConflictException('Số điện thoại này đã được sử dụng bởi tài khoản khác');
+      }
+    }
+
+    // Security guardrails: prevent self-demotion & prevent removing the last Admin
+    if (
+      existing.id === adminId &&
+      existing.role === UserRole.ADMIN &&
+      dto.role !== UserRole.ADMIN
+    ) {
+      throw new BadRequestException(
+        'Bạn không thể tự hạ quyền Quản trị viên của chính mình.',
+      );
+    }
+    if (existing.role === UserRole.ADMIN && dto.role !== UserRole.ADMIN) {
+      const adminCount = await this.userRepo.countByRole(UserRole.ADMIN);
+      if (adminCount <= 1) {
+        throw new BadRequestException(
+          'Hệ thống cần ít nhất 01 tài khoản Quản trị viên hoạt động.',
+        );
+      }
+    }
+
+    const revokeSessions =
+      existing.role !== dto.role || existing.phone !== normalizedPhone;
+
+    const updated = await this.userRepo.updateProfile(existing.id, {
+      phone: normalizedPhone,
+      fullName: dto.fullName.trim(),
+      employeeCode: dto.employeeCode?.trim() || null,
+      role: dto.role,
+      revokeSessions,
+    });
+
+    await this.cache?.invalidateLeaderboard();
+
+    this.logger.log(
+      `[Task:AdminUpdateUser] Updated id=${updated.id} phone=${updated.phone} name="${updated.fullName}" role=${existing.role}->${updated.role} revokeSessions=${revokeSessions} by admin=${adminId}`,
+    );
+
+    const list = await this.userRepo.listUsersWithStats(updated.phone);
+    const matched = list.find((item) => item.id === updated.id);
+    return (
+      matched ?? {
+        id: updated.id,
+        phone: updated.phone,
+        fullName: updated.fullName,
+        employeeCode: updated.employeeCode,
+        role: updated.role,
+        createdAt: updated.createdAt.toISOString(),
+        submissionsCount: 0,
+        approvedSessionsCount: 0,
+      }
+    );
+  }
+
+  async deleteUser(
+    targetUserId: string,
+    adminId: string,
+  ): Promise<AdminDeleteUserResultDto> {
+    if (targetUserId === adminId) {
+      throw new BadRequestException(
+        'Bạn không thể tự xóa tài khoản Quản trị viên đang đăng nhập.',
+      );
+    }
+
+    const existing = await this.userRepo.findById(targetUserId);
+    if (!existing) {
+      throw new NotFoundException('Không tìm thấy tài khoản người dùng');
+    }
+
+    if (existing.role === UserRole.ADMIN) {
+      const adminCount = await this.userRepo.countByRole(UserRole.ADMIN);
+      if (adminCount <= 1) {
+        throw new BadRequestException(
+          'Không thể xóa tài khoản Quản trị viên duy nhất còn lại.',
+        );
+      }
+    }
+
+    const { deletedSubmissionsCount, imageUrls } =
+      await this.userRepo.deleteUserAndCollectAssets(existing.id);
+
+    const keysToDelete = imageUrls
+      .map((url) => this.extractStorageKey(url))
+      .filter((k): k is string => Boolean(k));
+
+    if (keysToDelete.length > 0) {
+      await Promise.allSettled(
+        keysToDelete.map((key) =>
+          this.storage.delete(key).catch((err) => {
+            this.logger.warn(
+              `Could not delete asset ${key} for deleted user ${existing.id}: ${String(err)}`,
+            );
+          }),
+        ),
+      );
+    }
+
+    await Promise.all([
+      this.cache?.invalidateLeaderboard(),
+      this.cache?.invalidateAdminOverview(),
+    ]);
+
+    this.logger.log(
+      `[Task:AdminDeleteUser] Deleted id=${existing.id} phone=${existing.phone} name="${existing.fullName}" submissions=${deletedSubmissionsCount} assets=${keysToDelete.length} by admin=${adminId}`,
+    );
+
+    return {
+      success: true,
+      userId: existing.id,
+      phone: existing.phone,
+      fullName: existing.fullName,
+      deletedSubmissionsCount,
+      message: `Đã xóa tài khoản ${existing.fullName} (${existing.phone}) cùng ${deletedSubmissionsCount} bài nộp liên quan.`,
+    };
   }
 
   async resetUserPassword(

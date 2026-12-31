@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   Param,
@@ -22,9 +23,11 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import {
+  AdminCreateUserDto,
   AdminResetPasswordDto,
   AdminReviewDto,
   AdminSubmissionsQueryDto,
+  AdminUpdateUserDto,
   BulkDeleteSubmissionsDto,
   UpdateContestConfigDto,
 } from './dto/admin.dto';
@@ -163,10 +166,57 @@ export class AdminController {
 
   @Get('users')
   @ApiOperation({
-    summary: 'Danh sách tài khoản (thí sinh & quản trị) phục vụ quản lý & cấp lại mật khẩu',
+    summary: 'Danh sách tài khoản (thí sinh & quản trị) có lọc theo vai trò & tìm kiếm',
   })
-  listUsers(@Query('search') search?: string) {
-    return this.adminService.listUsers(search);
+  listUsers(
+    @Query('search') search?: string,
+    @Query('role') role?: string,
+  ) {
+    const normalizedRole =
+      role === UserRole.ADMIN || role === UserRole.CONTESTANT
+        ? (role as UserRole)
+        : undefined;
+    return this.adminService.listUsers(search, normalizedRole);
+  }
+
+  @Post('users')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Admin tạo mới tài khoản thí sinh hoặc quản trị viên',
+  })
+  createUser(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Body() dto: AdminCreateUserDto,
+  ) {
+    return this.adminService.createUser(dto, admin.id);
+  }
+
+  @Patch('users/:id')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Admin cập nhật thông tin, mã nhân viên hoặc vai trò của tài khoản',
+  })
+  updateUser(
+    @Param('id') id: string,
+    @CurrentUser() admin: AuthenticatedUser,
+    @Body() dto: AdminUpdateUserDto,
+  ) {
+    return this.adminService.updateUser(id, dto, admin.id);
+  }
+
+  @Delete('users/:id')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 15, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Admin xóa tài khoản cùng dữ liệu bài nộp liên quan (chống tự xóa & chống xóa Admin cuối cùng)',
+  })
+  deleteUser(
+    @Param('id') id: string,
+    @CurrentUser() admin: AuthenticatedUser,
+  ) {
+    return this.adminService.deleteUser(id, admin.id);
   }
 
   @Patch('users/:id/reset-password')

@@ -1,7 +1,10 @@
 import {
+  AdminCreateUserInput,
+  AdminDeleteUserResultDto,
   AdminOverviewDto,
   AdminResetPasswordResultDto,
   AdminReviewInput,
+  AdminUpdateUserInput,
   AdminUserListItemDto,
   AuthResponse,
   ChangePasswordResultDto,
@@ -1255,14 +1258,25 @@ export async function deleteSubmissions(
 
 export async function listAdminUsers(
   search?: string,
+  role?: UserRole,
 ): Promise<AdminUserListItemDto[]> {
   const pool = getDbPool();
   const values: unknown[] = [];
-  let whereSql = '';
+  const clauses: string[] = [];
+
+  if (role === UserRole.ADMIN || role === UserRole.CONTESTANT) {
+    values.push(role);
+    clauses.push(`u.role = $${values.length}::"UserRole"`);
+  }
   if (search?.trim()) {
     values.push(`%${search.trim()}%`);
-    whereSql = `WHERE u."fullName" ILIKE $1 OR u.phone ILIKE $1 OR u."employeeCode" ILIKE $1`;
+    const idx = values.length;
+    clauses.push(
+      `(u."fullName" ILIKE $${idx} OR u.phone ILIKE $${idx} OR u."employeeCode" ILIKE $${idx})`,
+    );
   }
+
+  const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
 
   const res = await pool.query(
     `
@@ -1295,6 +1309,212 @@ export async function listAdminUsers(
     submissionsCount: Number(u.submissionsCount ?? 0),
     approvedSessionsCount: Number(u.approvedSessionsCount ?? 0),
   }));
+}
+
+export async function createAdminUser(
+  input: AdminCreateUserInput,
+): Promise<AdminUserListItemDto> {
+  const phone = input.phone.trim();
+  const fullName = input.fullName.trim();
+  const employeeCode = input.employeeCode?.trim() || null;
+  const role = input.role ?? UserRole.CONTESTANT;
+
+  if (!phoneRegex.test(phone)) {
+    throw new ServerHttpError(400, 'Số điện thoại không hợp lệ (9-15 chữ số)');
+  }
+  if (fullName.length < 2) {
+    throw new ServerHttpError(400, 'Họ tên phải từ 2 ký tự trở lên');
+  }
+  if (!input.password || input.password.length < 6) {
+    throw new ServerHttpError(400, 'Mật khẩu phải có ít nhất 6 ký tự');
+  }
+
+  const pool = getDbPool();
+  const existing = await pool.query(
+    `SELECT id FROM "User" WHERE phone = $1 LIMIT 1`,
+    [phone],
+  );
+  if (existing.rows.length > 0) {
+    throw new ServerHttpError(409, 'Số điện thoại này đã được đăng ký');
+  }
+
+  const id = generateId();
+  const now = new Date();
+  const passwordHash = await hashPassword(input.password);
+
+  await pool.query(
+    `
+    INSERT INTO "User" (
+      id, phone, "fullName", "employeeCode", role, "passwordHash", "createdAt", "updatedAt"
+    ) VALUES ($1, $2, $3, $4, $5::"UserRole", $6, $7, $7)
+    `,
+    [id, phone, fullName, employeeCode, role, passwordHash, now],
+  );
+
+  return {
+    id,
+    phone,
+    fullName,
+    employeeCode,
+    role,
+    createdAt: now.toISOString(),
+    submissionsCount: 0,
+    approvedSessionsCount: 0,
+  };
+}
+
+export async function updateAdminUser(
+  targetUserId: string,
+  input: AdminUpdateUserInput,
+  adminId: string,
+): Promise<AdminUserListItemDto> {
+  const phone = input.phone.trim();
+  const fullName = input.fullName.trim();
+  const employeeCode = input.employeeCode?.trim() || null;
+  const role = input.role;
+
+  if (!phoneRegex.test(phone)) {
+    throw new ServerHttpError(400, 'Số điện thoại không hợp lệ (9-15 chữ số)');
+  }
+  if (fullName.length < 2) {
+    throw new ServerHttpError(400, 'Họ tên phải từ 2 ký tự trở lên');
+  }
+
+  const pool = getDbPool();
+  const found = await pool.query(
+    `SELECT id, phone, role FROM "User" WHERE id = $1 LIMIT 1`,
+    [targetUserId],
+  );
+  if (found.rows.length === 0) {
+    throw new ServerHttpError(404, 'Không tìm thấy tài khoản người dùng');
+  }
+  const existing = found.rows[0] as { id: string; phone: string; role: UserRole };
+
+  if (phone !== existing.phone) {
+    const conflict = await pool.query(
+      `SELECT id FROM "User" WHERE phone = $1 AND id <> $2 LIMIT 1`,
+      [phone, existing.id],
+    );
+    if (conflict.rows.length > 0) {
+      throw new ServerHttpError(
+        409,
+        'Số điện thoại này đã được sử dụng bởi tài khoản khác',
+      );
+    }
+  }
+
+  if (
+    existing.id === adminId &&
+    existing.role === UserRole.ADMIN &&
+    role !== UserRole.ADMIN
+  ) {
+    throw new ServerHttpError(
+      400,
+      'Bạn không thể tự hạ quyền Quản trị viên của chính mình.',
+    );
+  }
+  if (existing.role === UserRole.ADMIN && role !== UserRole.ADMIN) {
+    const countRes = await pool.query(
+      `SELECT COUNT(*)::int AS cnt FROM "User" WHERE role = 'ADMIN'`,
+    );
+    if (Number(countRes.rows[0]?.cnt ?? 0) <= 1) {
+      throw new ServerHttpError(
+        400,
+        'Hệ thống cần ít nhất 01 tài khoản Quản trị viên hoạt động.',
+      );
+    }
+  }
+
+  const revokeSessions = existing.role !== role || existing.phone !== phone;
+  await pool.query(
+    `
+    UPDATE "User"
+    SET
+      phone = $1,
+      "fullName" = $2,
+      "employeeCode" = $3,
+      role = $4::"UserRole",
+      "tokenVersion" = "tokenVersion" + $5,
+      "updatedAt" = $6
+    WHERE id = $7
+    `,
+    [phone, fullName, employeeCode, role, revokeSessions ? 1 : 0, new Date(), existing.id],
+  );
+
+  await invalidateSharedRedisCaches({ leaderboard: true });
+
+  const list = await listAdminUsers(phone);
+  const matched = list.find((u) => u.id === existing.id);
+  if (!matched) {
+    throw new ServerHttpError(404, 'Không tìm thấy tài khoản sau khi cập nhật');
+  }
+  return matched;
+}
+
+export async function deleteAdminUser(
+  targetUserId: string,
+  adminId: string,
+): Promise<AdminDeleteUserResultDto> {
+  if (targetUserId === adminId) {
+    throw new ServerHttpError(
+      400,
+      'Bạn không thể tự xóa tài khoản Quản trị viên đang đăng nhập.',
+    );
+  }
+
+  const pool = getDbPool();
+  const found = await pool.query(
+    `SELECT id, phone, "fullName", role FROM "User" WHERE id = $1 LIMIT 1`,
+    [targetUserId],
+  );
+  if (found.rows.length === 0) {
+    throw new ServerHttpError(404, 'Không tìm thấy tài khoản người dùng');
+  }
+  const existing = found.rows[0] as {
+    id: string;
+    phone: string;
+    fullName: string;
+    role: UserRole;
+  };
+
+  if (existing.role === UserRole.ADMIN) {
+    const countRes = await pool.query(
+      `SELECT COUNT(*)::int AS cnt FROM "User" WHERE role = 'ADMIN'`,
+    );
+    if (Number(countRes.rows[0]?.cnt ?? 0) <= 1) {
+      throw new ServerHttpError(
+        400,
+        'Không thể xóa tài khoản Quản trị viên duy nhất còn lại.',
+      );
+    }
+  }
+
+  const subsRes = await pool.query(
+    `SELECT "inLiveImageUrl", "summaryImageUrl" FROM "LiveSubmission" WHERE "userId" = $1`,
+    [existing.id],
+  );
+
+  await pool.query(`DELETE FROM "User" WHERE id = $1`, [existing.id]);
+
+  const urls: string[] = [];
+  for (const row of subsRes.rows) {
+    if (row.inLiveImageUrl) urls.push(row.inLiveImageUrl);
+    if (row.summaryImageUrl) urls.push(row.summaryImageUrl);
+  }
+  if (urls.length > 0) {
+    await Promise.allSettled(urls.map((u) => deleteImageKitByUrl(u)));
+  }
+
+  await invalidateSharedRedisCaches({ leaderboard: true, adminOverview: true });
+
+  return {
+    success: true,
+    userId: existing.id,
+    phone: existing.phone,
+    fullName: existing.fullName,
+    deletedSubmissionsCount: subsRes.rows.length,
+    message: `Đã xóa tài khoản ${existing.fullName} (${existing.phone}) cùng ${subsRes.rows.length} bài nộp liên quan.`,
+  };
 }
 
 export async function resetUserPasswordByAdmin(

@@ -9,12 +9,19 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
   MinLength,
 } from 'class-validator';
-import { Platform, SubmissionStatus, VALIDATION_LIMITS } from 'shared';
+import {
+  phoneRegex,
+  Platform,
+  SubmissionStatus,
+  UserRole,
+  VALIDATION_LIMITS,
+} from 'shared';
 
 export class AdminReviewDto {
   @ApiProperty({ enum: [SubmissionStatus.APPROVED, SubmissionStatus.REJECTED] })
@@ -152,4 +159,67 @@ export class AdminResetPasswordDto {
   })
   @MaxLength(VALIDATION_LIMITS.PASSWORD_MAX)
   newPassword: string;
+}
+
+export class AdminCreateUserDto {
+  @ApiProperty({ example: '0912345678' })
+  @IsString()
+  @Matches(phoneRegex, {
+    message: 'Số điện thoại không hợp lệ (9-15 chữ số)',
+  })
+  phone: string;
+
+  @ApiProperty({ example: 'Nguyễn Minh Anh' })
+  @IsString()
+  @MinLength(VALIDATION_LIMITS.FULL_NAME_MIN, {
+    message: `Họ tên phải từ ${VALIDATION_LIMITS.FULL_NAME_MIN} ký tự`,
+  })
+  @MaxLength(VALIDATION_LIMITS.FULL_NAME_MAX)
+  fullName: string;
+
+  @ApiPropertyOptional({ example: 'NV-101' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(VALIDATION_LIMITS.EMPLOYEE_CODE_MAX)
+  employeeCode?: string | null;
+
+  @ApiPropertyOptional({ enum: UserRole, default: UserRole.CONTESTANT })
+  @IsOptional()
+  @IsEnum(UserRole, { message: 'Vai trò phải là CONTESTANT hoặc ADMIN' })
+  role?: UserRole;
+
+  @ApiProperty({ example: 'Live@2026' })
+  @IsString()
+  @MinLength(VALIDATION_LIMITS.PASSWORD_MIN, {
+    message: `Mật khẩu phải có ít nhất ${VALIDATION_LIMITS.PASSWORD_MIN} ký tự`,
+  })
+  @MaxLength(VALIDATION_LIMITS.PASSWORD_MAX)
+  password: string;
+}
+
+export class AdminUpdateUserDto {
+  @ApiProperty({ example: '0912345678' })
+  @IsString()
+  @Matches(phoneRegex, {
+    message: 'Số điện thoại không hợp lệ (9-15 chữ số)',
+  })
+  phone: string;
+
+  @ApiProperty({ example: 'Nguyễn Minh Anh' })
+  @IsString()
+  @MinLength(VALIDATION_LIMITS.FULL_NAME_MIN, {
+    message: `Họ tên phải từ ${VALIDATION_LIMITS.FULL_NAME_MIN} ký tự`,
+  })
+  @MaxLength(VALIDATION_LIMITS.FULL_NAME_MAX)
+  fullName: string;
+
+  @ApiPropertyOptional({ example: 'NV-101' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(VALIDATION_LIMITS.EMPLOYEE_CODE_MAX)
+  employeeCode?: string | null;
+
+  @ApiProperty({ enum: UserRole })
+  @IsEnum(UserRole, { message: 'Vai trò phải là CONTESTANT hoặc ADMIN' })
+  role: UserRole;
 }

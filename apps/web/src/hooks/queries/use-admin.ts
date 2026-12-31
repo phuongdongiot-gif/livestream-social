@@ -7,10 +7,13 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import {
+  AdminCreateUserInput,
   AdminResetPasswordInput,
   AdminReviewInput,
+  AdminUpdateUserInput,
   ContestConfigInput,
   SubmissionStatus,
+  UserRole,
 } from 'shared';
 import {
   AdminLiveHoursFilterParams,
@@ -161,12 +164,65 @@ export function useAnalyzeSubmissionAiMutation() {
   });
 }
 
-export function useAdminUsersQuery(search?: string, enabled = true) {
+export function useAdminUsersQuery(
+  search?: string,
+  enabled = true,
+  role?: UserRole | 'ALL',
+) {
   return useQuery({
-    queryKey: ['admin-users', search ?? ''],
-    queryFn: () => adminService.getUsers(search),
+    queryKey: ['admin-users', search ?? '', role ?? 'ALL'],
+    queryFn: () => adminService.getUsers(search, role),
     placeholderData: keepPreviousData,
     enabled,
+  });
+}
+
+export function useAdminCreateUserMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: AdminCreateUserInput) =>
+      adminService.createUser(payload),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+    },
+  });
+}
+
+export function useAdminUpdateUserMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      userId,
+      payload,
+    }: {
+      userId: string;
+      payload: AdminUpdateUserInput;
+    }) => adminService.updateUser(userId, payload),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin-users'] }),
+        queryClient.invalidateQueries({ queryKey: ['leaderboard'] }),
+      ]);
+    },
+  });
+}
+
+export function useAdminDeleteUserMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (userId: string) => adminService.deleteUser(userId),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin-users'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin-overview'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin-submissions'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin-review-queue'] }),
+        queryClient.invalidateQueries({ queryKey: ['leaderboard'] }),
+      ]);
+    },
   });
 }
 

@@ -12,6 +12,7 @@ import {
   LogOut,
   Settings,
   ShieldAlert,
+  Users,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -29,9 +30,10 @@ import { cn } from '@/utils/cn';
 
 const ADMIN_NAV = [
   { href: '/admin', label: 'Tổng quan', mobileLabel: 'Tổng quan', icon: LayoutDashboard },
-  { href: '/admin/review', label: 'Duyệt bài', mobileLabel: 'Duyệt bài', icon: CheckSquare, hasBadge: true },
+  { href: '/admin/review', label: 'Duyệt bài', mobileLabel: 'Duyệt', icon: CheckSquare, hasBadge: true },
   { href: '/admin/submissions', label: 'Bài nộp', mobileLabel: 'Bài nộp', icon: ListFilter },
-  { href: '/admin/logs', label: 'API & Log', mobileLabel: 'API & Log', icon: Activity },
+  { href: '/admin/users', label: 'Tài khoản', mobileLabel: 'Tài khoản', icon: Users },
+  { href: '/admin/logs', label: 'API & Log', mobileLabel: 'Log', icon: Activity },
   { href: '/admin/settings', label: 'Thể lệ', mobileLabel: 'Cài đặt', icon: Settings },
 ];
 
@@ -315,7 +317,7 @@ export function AdminShell({
           className="fixed inset-x-3 bottom-3 z-40 lg:hidden"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
-          <div className="mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[26px] border border-slate-200/80 bg-white/95 p-1.5 shadow-[0_14px_38px_rgba(17,19,24,0.16)] backdrop-blur-xl">
+          <div className="mx-auto grid max-w-md grid-cols-6 gap-0.5 rounded-[26px] border border-slate-200/80 bg-white/95 p-1.5 shadow-[0_14px_38px_rgba(17,19,24,0.16)] backdrop-blur-xl">
             {ADMIN_NAV.map((item) => {
               const Icon = item.icon;
               const active = activePathname === item.href;
@@ -326,7 +328,7 @@ export function AdminShell({
                   prefetch={false}
                   onClick={() => setPendingHref(item.href)}
                   className={cn(
-                    'relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-[20px] px-1 text-[10px] font-bold transition-colors active:scale-95',
+                    'relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-[20px] px-0.5 text-[9.5px] font-bold transition-colors active:scale-95',
                     active
                       ? 'text-white'
                       : 'text-slate-500 hover:text-[#111318]',

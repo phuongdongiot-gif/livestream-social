@@ -12,6 +12,7 @@ export const RATE_LIMIT_RULES = {
   AUTH_CHANGE_PASSWORD: { bucket: 'auth:chgpwd', limit: 10, windowSec: 60 },
   SUBMISSION_WRITE: { bucket: 'sub:write', limit: 15, windowSec: 60 },
   ADMIN_RESET_PASSWORD: { bucket: 'admin:resetpwd', limit: 15, windowSec: 60 },
+  ADMIN_USER_MANAGE: { bucket: 'admin:users', limit: 30, windowSec: 60 },
   GRAPHQL_READ: { bucket: 'gql:read', limit: 80, windowSec: 60 },
 } as const satisfies Record<string, RateLimitRule>;
 

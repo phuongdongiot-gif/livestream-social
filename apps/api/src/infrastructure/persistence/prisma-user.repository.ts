@@ -7,7 +7,9 @@ import {
 import { AdminUserListItemDto, UserRole } from 'shared';
 import {
   CreateUserRepoInput,
+  DeleteUserRepoResult,
   DomainUserRecord,
+  UpdateUserRepoInput,
   UserRepositoryPort,
 } from '../../domain/ports/user-repository.port';
 import { PrismaService } from '../prisma/prisma.service';
@@ -26,6 +28,12 @@ export class PrismaUserRepository implements UserRepositoryPort {
     return user ? this.toDomain(user) : null;
   }
 
+  async countByRole(role: UserRole): Promise<number> {
+    return this.prisma.user.count({
+      where: { role: role as unknown as PrismaUserRole },
+    });
+  }
+
   async create(input: CreateUserRepoInput): Promise<DomainUserRecord> {
     const created = await this.prisma.user.create({
       data: {
@@ -37,6 +45,23 @@ export class PrismaUserRepository implements UserRepositoryPort {
       },
     });
     return this.toDomain(created);
+  }
+
+  async updateProfile(
+    userId: string,
+    input: UpdateUserRepoInput,
+  ): Promise<DomainUserRecord> {
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        phone: input.phone,
+        fullName: input.fullName,
+        employeeCode: input.employeeCode,
+        role: input.role as unknown as PrismaUserRole,
+        ...(input.revokeSessions ? { tokenVersion: { increment: 1 } } : {}),
+      },
+    });
+    return this.toDomain(updated);
   }
 
   async updatePasswordHash(
@@ -54,8 +79,36 @@ export class PrismaUserRepository implements UserRepositoryPort {
     return updated.tokenVersion;
   }
 
-  async listUsersWithStats(search?: string): Promise<AdminUserListItemDto[]> {
+  async deleteUserAndCollectAssets(
+    userId: string,
+  ): Promise<DeleteUserRepoResult> {
+    const submissions = await this.prisma.liveSubmission.findMany({
+      where: { userId },
+      select: { inLiveImageUrl: true, summaryImageUrl: true },
+    });
+
+    const imageUrls: string[] = [];
+    for (const item of submissions) {
+      if (item.inLiveImageUrl) imageUrls.push(item.inLiveImageUrl);
+      if (item.summaryImageUrl) imageUrls.push(item.summaryImageUrl);
+    }
+
+    await this.prisma.user.delete({ where: { id: userId } });
+
+    return {
+      deletedSubmissionsCount: submissions.length,
+      imageUrls,
+    };
+  }
+
+  async listUsersWithStats(
+    search?: string,
+    role?: UserRole,
+  ): Promise<AdminUserListItemDto[]> {
     const where: Prisma.UserWhereInput = {};
+    if (role === UserRole.ADMIN || role === UserRole.CONTESTANT) {
+      where.role = role as unknown as PrismaUserRole;
+    }
     if (search?.trim()) {
       const q = search.trim();
       where.OR = [

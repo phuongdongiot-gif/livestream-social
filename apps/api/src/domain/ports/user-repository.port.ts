@@ -22,10 +22,32 @@ export interface CreateUserRepoInput {
   passwordHash: string;
 }
 
+export interface UpdateUserRepoInput {
+  phone: string;
+  fullName: string;
+  employeeCode: string | null;
+  role: UserRole;
+  revokeSessions?: boolean;
+}
+
+export interface DeleteUserRepoResult {
+  deletedSubmissionsCount: number;
+  imageUrls: string[];
+}
+
 export interface UserRepositoryPort {
   findByPhone(phone: string): Promise<DomainUserRecord | null>;
   findById(id: string): Promise<DomainUserRecord | null>;
+  countByRole(role: UserRole): Promise<number>;
   create(input: CreateUserRepoInput): Promise<DomainUserRecord>;
+  updateProfile(
+    userId: string,
+    input: UpdateUserRepoInput,
+  ): Promise<DomainUserRecord>;
   updatePasswordHash(userId: string, passwordHash: string): Promise<number>;
-  listUsersWithStats(search?: string): Promise<AdminUserListItemDto[]>;
+  deleteUserAndCollectAssets(userId: string): Promise<DeleteUserRepoResult>;
+  listUsersWithStats(
+    search?: string,
+    role?: UserRole,
+  ): Promise<AdminUserListItemDto[]>;
 }
