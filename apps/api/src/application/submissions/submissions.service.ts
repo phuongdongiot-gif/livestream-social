@@ -42,40 +42,19 @@ import { getVietnamDayRange } from '../../domain/timezone.util';
 import { CacheService } from '../../infrastructure/cache/cache.service';
 import { ContestConfigService } from '../config/contest-config.service';
 import { MonitoringService } from '../monitoring/monitoring.service';
+import type {
+  RegisterLiveLinkCommand,
+  SubmitLivestreamCommand,
+  SubmitProofCommand,
+  UploadedMulterFile,
+} from '../types';
 
-export interface UploadedMulterFile {
-  originalname: string;
-  mimetype: string;
-  size: number;
-  buffer: Buffer;
-}
-
-export interface SubmitLivestreamCommand {
-  userId: string;
-  platform: Platform;
-  channelUrl: string;
-  sessionSlot?: number;
-  inLiveImage?: UploadedMulterFile;
-  summaryImage?: UploadedMulterFile;
-  mockScenario?: string;
-}
-
-export interface RegisterLiveLinkCommand {
-  userId: string;
-  platform: Platform;
-  channelUrl: string;
-  sessionSlot?: number;
-}
-
-export interface SubmitProofCommand {
-  userId: string;
-  submissionId: string;
-  platform?: Platform;
-  channelUrl?: string;
-  inLiveImage?: UploadedMulterFile;
-  summaryImage?: UploadedMulterFile;
-  mockScenario?: string;
-}
+export type {
+  RegisterLiveLinkCommand,
+  SubmitLivestreamCommand,
+  SubmitProofCommand,
+  UploadedMulterFile,
+};
 
 @Injectable()
 export class SubmissionsService {

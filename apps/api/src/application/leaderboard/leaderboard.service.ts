@@ -1,5 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { LeaderboardEntryDto, LeaderboardSortBy, Platform } from 'shared';
+import {
+  LeaderboardEntryDto,
+  LeaderboardPeriod,
+  LeaderboardSortBy,
+  Platform,
+} from 'shared';
 import {
   SUBMISSION_REPOSITORY_PORT,
   SubmissionRepositoryPort,
@@ -11,7 +16,7 @@ import {
 } from '../../domain/timezone.util';
 import { LeaderboardCacheService } from './leaderboard-cache.service';
 
-export type LeaderboardPeriod = 'day' | 'week' | 'all';
+export type { LeaderboardPeriod };
 
 @Injectable()
 export class LeaderboardService {

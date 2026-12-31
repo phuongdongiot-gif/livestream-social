@@ -6,23 +6,17 @@ import {
   Optional,
 } from '@nestjs/common';
 import sharp from 'sharp';
-import { AiExtractedData, aiExtractedDataSchema, Platform } from 'shared';
+import { AiExtractedData, aiExtractedDataSchema } from 'shared';
 import { MonitoringService } from '../../application/monitoring/monitoring.service';
+import type {
+  AiVisionPort,
+  AnalyzeLivestreamPortInput,
+} from '../../domain/ports/ai-vision.port';
 
-export interface AnalyzeLivestreamInput {
-  userId?: string;
-  inLiveBuffer: Buffer;
-  inLiveMimeType: string;
-  summaryBuffer: Buffer;
-  summaryMimeType: string;
-  declaredPlatform: Platform;
-  projectKeywords: string[];
-  mockScenario?: string;
-  referenceTime?: Date;
-}
+export type AnalyzeLivestreamInput = AnalyzeLivestreamPortInput;
 
 @Injectable()
-export class AiVisionService {
+export class AiVisionService implements AiVisionPort {
   private readonly logger = new Logger(AiVisionService.name);
 
   constructor(
@@ -251,7 +245,8 @@ Chỉ trả về JSON hợp lệ theo schema quy định.`;
       has_project_branding: true,
       tampering_suspicion_score: 0.08,
       confidence_score: 0.95,
-      notes: 'AI xác nhận phiên LIVE hợp lệ, số liệu và banner dự án rõ ràng.',
+      notes:
+        'AI xác nhận phiên LIVE hợp lệ, số liệu và nội dung / #hashtag dự án rõ ràng.',
     };
 
     switch (scenario) {

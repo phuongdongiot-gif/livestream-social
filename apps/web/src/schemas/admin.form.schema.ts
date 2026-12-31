@@ -2,6 +2,8 @@ import {
   adminReviewSchema,
   bulkDeleteSubmissionsSchema,
   contestConfigSchema,
+  pruneLogsSchema,
+  updateAiLimitsSchema,
 } from 'shared';
 import { z } from 'zod';
 
@@ -9,19 +11,12 @@ export {
   adminReviewSchema,
   bulkDeleteSubmissionsSchema,
   contestConfigSchema,
+  pruneLogsSchema,
+  updateAiLimitsSchema,
 };
 
-/**
- * AI Quota Circuit Breaker settings form schema for `/admin/logs`.
- */
-export const updateAiLimitsFormSchema = z.object({
-  aiPaused: z.boolean(),
-  aiDailyCallLimit: z.coerce.number().int().min(0).max(100_000),
-  aiDailyTokenLimit: z.coerce.number().int().min(0).max(1_000_000_000),
-  aiMonthlyCostLimitUsd: z.coerce.number().min(0).max(100_000),
-});
-
-export type UpdateAiLimitsFormValues = z.infer<typeof updateAiLimitsFormSchema>;
+export const updateAiLimitsFormSchema = updateAiLimitsSchema;
+export type UpdateAiLimitsFormValues = z.infer<typeof updateAiLimitsSchema>;
 
 /**
  * Runtime Backend API URL override form schema (Vercel <-> Tunnel / Cloud API).

@@ -28,37 +28,17 @@ import {
 } from '../../domain/timezone.util';
 import { CacheService } from '../../infrastructure/cache/cache.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import type {
+  RecordAiUsageInput,
+  RecordApiRequestInput,
+} from '../types';
+
+export type { RecordAiUsageInput, RecordApiRequestInput };
 
 // Approximate Gemini Flash pricing (USD per 1M tokens) for cost estimation
 const GEMINI_INPUT_USD_PER_1M = 0.5;
 const GEMINI_OUTPUT_USD_PER_1M = 3.0;
 const USD_TO_VND = 25_400;
-
-export interface RecordApiRequestInput {
-  method: string;
-  path: string;
-  operation?: string | null;
-  statusCode: number;
-  durationMs: number;
-  userId?: string | null;
-  userPhone?: string | null;
-  ip?: string | null;
-  userAgent?: string | null;
-  errorMessage?: string | null;
-}
-
-export interface RecordAiUsageInput {
-  model: string;
-  isMock: boolean;
-  success: boolean;
-  errorMessage?: string | null;
-  promptTokens?: number;
-  completionTokens?: number;
-  totalTokens?: number;
-  latencyMs: number;
-  userId?: string | null;
-  platform?: string | null;
-}
 
 @Injectable()
 export class MonitoringService {

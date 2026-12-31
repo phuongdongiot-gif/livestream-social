@@ -9,98 +9,17 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
-import { Type } from 'class-transformer';
-import {
-  IsBoolean,
-  IsInt,
-  IsNumber,
-  IsOptional,
-  IsString,
-  Max,
-  Min,
-} from 'class-validator';
 import { UserRole } from 'shared';
 import { MonitoringService } from '../../application/monitoring/monitoring.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
-
-class AiLogsQueryDto {
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  page?: number;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(50)
-  pageSize?: number;
-
-  @IsOptional()
-  @IsString()
-  success?: string;
-}
-
-class ApiLogsQueryDto {
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  page?: number;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(50)
-  pageSize?: number;
-
-  @IsOptional()
-  @IsString()
-  method?: string;
-
-  @IsOptional()
-  @IsString()
-  statusGroup?: string;
-
-  @IsOptional()
-  @IsString()
-  search?: string;
-}
-
-class PruneLogsBodyDto {
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(365)
-  olderThanDays!: number;
-}
-
-class UpdateAiLimitsBodyDto {
-  @IsBoolean()
-  aiPaused!: boolean;
-
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(100000)
-  aiDailyCallLimit!: number;
-
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(1000000000)
-  aiDailyTokenLimit!: number;
-
-  @Type(() => Number)
-  @IsNumber()
-  @Min(0)
-  @Max(100000)
-  aiMonthlyCostLimitUsd!: number;
-}
+import {
+  AiLogsQueryDto,
+  ApiLogsQueryDto,
+  PruneLogsBodyDto,
+  UpdateAiLimitsBodyDto,
+} from './dto/monitoring.dto';
 
 @ApiTags('Admin Monitoring & Logs')
 @ApiBearerAuth()

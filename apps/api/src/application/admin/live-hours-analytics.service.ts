@@ -26,14 +26,9 @@ import {
   parseVietnamDateStartUtc,
 } from '../../domain/timezone.util';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import type { LiveHoursQueryInput } from '../types';
 
-export interface LiveHoursQueryInput {
-  period?: LiveHoursPeriod;
-  date?: string;
-  platform?: Platform;
-  includePending?: boolean;
-  search?: string;
-}
+export type { LiveHoursQueryInput };
 
 @Injectable()
 export class LiveHoursAnalyticsService {

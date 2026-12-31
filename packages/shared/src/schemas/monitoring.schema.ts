@@ -1,3 +1,35 @@
+import { z } from 'zod';
+import { VALIDATION_LIMITS } from '../constants';
+
+export const updateAiLimitsSchema = z.object({
+  aiPaused: z.boolean(),
+  aiDailyCallLimit: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(VALIDATION_LIMITS.AI_DAILY_CALL_LIMIT_MAX),
+  aiDailyTokenLimit: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(VALIDATION_LIMITS.AI_DAILY_TOKEN_LIMIT_MAX),
+  aiMonthlyCostLimitUsd: z.coerce
+    .number()
+    .min(0)
+    .max(VALIDATION_LIMITS.AI_MONTHLY_COST_LIMIT_USD_MAX),
+});
+
+export const pruneLogsSchema = z.object({
+  olderThanDays: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(VALIDATION_LIMITS.PRUNE_LOGS_DAYS_MAX),
+});
+
+export type UpdateAiLimitsInput = z.infer<typeof updateAiLimitsSchema>;
+export type PruneLogsInput = z.infer<typeof pruneLogsSchema>;
+
 export interface TopApiEndpointDto {
   method: string;
   path: string;
@@ -64,13 +96,6 @@ export interface AiQuotaGuardStatusDto {
   callsTodayReal: number;
   tokensTodayReal: number;
   costUsdThisMonth: number;
-}
-
-export interface UpdateAiLimitsInput {
-  aiPaused: boolean;
-  aiDailyCallLimit: number;
-  aiDailyTokenLimit: number;
-  aiMonthlyCostLimitUsd: number;
 }
 
 export interface ApiUsageOverviewDto {
