@@ -14,6 +14,13 @@ if ($existing) {
   Write-Host "Khong tim thay Scheduled Task: $taskName" -ForegroundColor Gray
 }
 
+# Stop background cloudflared & NestJS API processes launched by the task
+Get-Process -Name 'cloudflared' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
+  Where-Object { $_.CommandLine -match 'dist[\\/]main\.js' } |
+  ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Write-Host 'Da dung cac tien trinh nen (Backend :4000 & cloudflared) neu dang chay.' -ForegroundColor Gray
+
 $cfService = Get-Service -Name 'cloudflared' -ErrorAction SilentlyContinue
 if ($cfService) {
   $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)

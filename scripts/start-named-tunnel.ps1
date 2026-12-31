@@ -157,13 +157,27 @@ if (-not $resolvedProtocol) {
   $resolvedProtocol = Get-DotEnvValue -FilePath $apiEnvPath -Key 'CLOUDFLARE_TUNNEL_PROTOCOL'
 }
 
+function Test-ApiHealth {
+  try {
+    $tcp = New-Object System.Net.Sockets.TcpClient
+    $async = $tcp.BeginConnect('127.0.0.1', 4000, $null, $null)
+    $connected = $async.AsyncWaitHandle.WaitOne(250, $false)
+    if (-not $connected -or -not $tcp.Connected) {
+      $tcp.Close()
+      return $false
+    }
+    $tcp.EndConnect($async)
+    $tcp.Close()
+    $res = Invoke-WebRequest -Uri 'http://127.0.0.1:4000/api/health' -UseBasicParsing -TimeoutSec 2
+    return ($res.StatusCode -eq 200)
+  } catch {
+    return $false
+  }
+}
+
 # 3. Ensure NestJS Backend API is running on 127.0.0.1:4000
 Write-Host '[3/4] Kiem tra Backend NestJS tren cong 4000...' -ForegroundColor Cyan
-$apiRunning = $false
-try {
-  $health = Invoke-WebRequest -Uri 'http://127.0.0.1:4000/api/health' -UseBasicParsing -TimeoutSec 2
-  if ($health.StatusCode -eq 200) { $apiRunning = $true }
-} catch {}
+$apiRunning = Test-ApiHealth
 
 if (-not $apiRunning) {
   if (-not (Test-Path (Join-Path $apiDir 'dist\main.js'))) {
@@ -192,12 +206,9 @@ if (-not $apiRunning) {
     Start-Process -FilePath $nodeExe -ArgumentList 'dist/main.js' -WorkingDirectory $apiDir -WindowStyle Minimized
   }
   Write-Host '      Dang cho Backend khoi dong tren http://127.0.0.1:4000/api/health...' -ForegroundColor Yellow
-  for ($i = 0; $i -lt 30; $i++) {
+  for ($i = 0; $i -lt 120; $i++) {
     Start-Sleep -Milliseconds 500
-    try {
-      $r = Invoke-WebRequest -Uri 'http://127.0.0.1:4000/api/health' -UseBasicParsing -TimeoutSec 2
-      if ($r.StatusCode -eq 200) { $apiRunning = $true; break }
-    } catch {}
+    if (Test-ApiHealth) { $apiRunning = $true; break }
   }
 }
 
