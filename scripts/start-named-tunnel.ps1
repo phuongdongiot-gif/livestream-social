@@ -62,6 +62,16 @@ function Set-DotEnvValue {
   Set-Content -Path $FilePath -Value $result -Encoding UTF8
 }
 
+function Find-NodeExe {
+  $exe = @(
+    (Get-Command node -ErrorAction SilentlyContinue).Source,
+    'C:\nvm4w\nodejs\node.exe',
+    'C:\Program Files\nodejs\node.exe',
+    "$env:LOCALAPPDATA\Programs\nodejs\node.exe"
+  ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+  return $exe
+}
+
 function Find-Cloudflared {
   $exe = @(
     (Get-Command cloudflared -ErrorAction SilentlyContinue).Source,
@@ -168,8 +178,19 @@ if (-not $apiRunning) {
       Pop-Location
     }
   }
-  $winStyle = if ($Headless) { 'Hidden' } else { 'Minimized' }
-  Start-Process -FilePath 'node' -ArgumentList 'dist/main.js' -WorkingDirectory $apiDir -WindowStyle $winStyle
+  $nodeExe = Find-NodeExe
+  if (-not $nodeExe) {
+    throw 'Khong tim thay node.exe. Hay cai Node.js LTS hoac them vao PATH.'
+  }
+  if ($Headless) {
+    $logDir = Join-Path $apiDir 'logs'
+    if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir -Force | Out-Null }
+    $apiOutLog = Join-Path $logDir 'backend.log'
+    $apiErrLog = Join-Path $logDir 'backend.err.log'
+    Start-Process -FilePath $nodeExe -ArgumentList 'dist/main.js' -WorkingDirectory $apiDir -WindowStyle Hidden -RedirectStandardOutput $apiOutLog -RedirectStandardError $apiErrLog
+  } else {
+    Start-Process -FilePath $nodeExe -ArgumentList 'dist/main.js' -WorkingDirectory $apiDir -WindowStyle Minimized
+  }
   Write-Host '      Dang cho Backend khoi dong tren http://127.0.0.1:4000/api/health...' -ForegroundColor Yellow
   for ($i = 0; $i -lt 30; $i++) {
     Start-Sleep -Milliseconds 500
@@ -198,4 +219,11 @@ Write-Host '      Domain co dinh da cau hinh trong Public Hostname tren one.dash
 Write-Host '      (Nhan Ctrl+C de dung tunnel. De tu khoi dong cung Windows, chay: pnpm tunnel:install)' -ForegroundColor Gray
 Write-Host ''
 
-& $cloudflared @cfArgs
+if ($Headless) {
+  $logDir = Join-Path $apiDir 'logs'
+  if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir -Force | Out-Null }
+  $tunnelLog = Join-Path $logDir 'tunnel.log'
+  & $cloudflared @cfArgs *>> $tunnelLog
+} else {
+  & $cloudflared @cfArgs
+}
