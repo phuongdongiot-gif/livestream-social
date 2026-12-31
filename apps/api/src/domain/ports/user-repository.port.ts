@@ -1,0 +1,30 @@
+import { AdminUserListItemDto, UserRole } from 'shared';
+
+export const USER_REPOSITORY_PORT = Symbol('USER_REPOSITORY_PORT');
+
+export interface DomainUserRecord {
+  id: string;
+  phone: string;
+  fullName: string;
+  employeeCode: string | null;
+  role: UserRole;
+  passwordHash: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface CreateUserRepoInput {
+  phone: string;
+  fullName: string;
+  employeeCode: string | null;
+  role: UserRole;
+  passwordHash: string;
+}
+
+export interface UserRepositoryPort {
+  findByPhone(phone: string): Promise<DomainUserRecord | null>;
+  findById(id: string): Promise<DomainUserRecord | null>;
+  create(input: CreateUserRepoInput): Promise<DomainUserRecord>;
+  updatePasswordHash(userId: string, passwordHash: string): Promise<void>;
+  listUsersWithStats(search?: string): Promise<AdminUserListItemDto[]>;
+}

@@ -1,0 +1,44 @@
+{
+  "name": "livestream-manager",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "pnpm --filter api test:e2e",
+    "test:playwright": "playwright test",
+    "db:generate": "pnpm --filter api db:generate",
+    "db:migrate": "pnpm --filter api db:migrate",
+    "db:seed": "pnpm --filter api db:seed"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "turbo": "^2.5.0",
+    "typescript": "^5.8.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "ws": ">=8.23.0",
+      "uuid": "^11.1.1",
+      "postcss": ">=8.5.23",
+      "effect": "^3.22.1",
+      "sharp": ">=0.35.6",
+      "@graphql-tools/utils": ">=12.0.2"
+    },
+    "onlyBuiltDependencies": [
+      "@nestjs/core",
+      "@prisma/client",
+      "@prisma/engines",
+      "@swc/core",
+      "bcrypt",
+      "esbuild",
+      "prisma",
+      "sharp",
+      "unrs-resolver"
+    ]
+  }
+}

@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Platform {
+  FACEBOOK
+  TIKTOK
+}
+
+enum SubmissionStatus {
+  LINK_SUBMITTED
+  PENDING_AI
+  APPROVED
+  NEEDS_REVIEW
+  REJECTED
+}
+
+enum UserRole {
+  CONTESTANT
+  ADMIN
+}
+
+model User {
+  id           String   @id @default(cuid())
+  phone        String   @unique
+  fullName     String
+  employeeCode String?
+  role         UserRole @default(CONTESTANT)
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  submissions         LiveSubmission[] @relation("UserSubmissions")
+  reviewedSubmissions LiveSubmission[] @relation("ReviewedSubmissions")
+  auditLogs           AuditLog[]
+
+  @@index([role])
+}
+
+model LiveSubmission {
+  id                 String           @id @default(cuid())
+  userId             String
+  user               User             @relation("UserSubmissions", fields: [userId], references: [id], onDelete: Cascade)
+  platform           Platform
+  channelUrl         String
+  sessionSlot        Int?
+  linkSubmittedAt    DateTime?
+  proofSubmittedAt   DateTime?
+  inLiveImageUrl     String?
+  summaryImageUrl    String?
+  summaryImagePhash  String?
+  aiExtractedData    Json?
+  aiConfidence       Float            @default(0)
+  tamperingScore     Float            @default(0)
+  hasProjectBranding Boolean          @default(false)
+  durationMinutes    Int              @default(0)
+  viewsCount         Int              @default(0)
+  interactionsCount  Int              @default(0)
+  liveEndedAt        DateTime?
+  submittedAt        DateTime         @default(now())
+  status             SubmissionStatus @default(PENDING_AI)
+  rejectionReason    String?
+  reviewedById       String?
+  reviewedBy         User?            @relation("ReviewedSubmissions", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt         DateTime?
+
+  auditLogs AuditLog[]
+
+  @@index([summaryImagePhash])
+  @@index([userId, submittedAt])
+  @@index([status])
+  @@index([platform])
+  @@index([submittedAt])
+}
+
+model AuditLog {
+  id           String           @id @default(cuid())
+  submissionId String
+  submission   LiveSubmission   @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  actorId      String
+  actor        User             @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  action       String
+  oldStatus    SubmissionStatus
+  newStatus    SubmissionStatus
+  changes      Json
+  note         String?
+  createdAt    DateTime         @default(now())
+
+  @@index([submissionId])
+  @@index([actorId])
+}
+
+model ContestConfig {
+  id                    String   @id @default("default")
+  maxSessionsPerDay     Int      @default(3)
+  minDurationMinutes    Int      @default(90)
+  submitWindowHours     Int      @default(24)
+  projectKeywords       String[]
+  manualReviewAll       Boolean  @default(true)
+  aiPaused              Boolean  @default(false)
+  aiDailyCallLimit      Int      @default(200)
+  aiDailyTokenLimit     Int      @default(500000)
+  aiMonthlyCostLimitUsd Float    @default(10)
+  updatedAt             DateTime @updatedAt
+}
+
+model ApiRequestLog {
+  id           String   @id @default(cuid())
+  method       String
+  path         String
+  operation    String?
+  statusCode   Int
+  durationMs   Int
+  userId       String?
+  userPhone    String?
+  ip           String?
+  userAgent    String?
+  errorMessage String?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([statusCode])
+  @@index([path])
+  @@index([userId])
+}
+
+model AiUsageLog {
+  id               String   @id @default(cuid())
+  model            String
+  isMock           Boolean  @default(false)
+  success          Boolean  @default(true)
+  errorMessage     String?
+  promptTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  totalTokens      Int      @default(0)
+  estimatedCostUsd Float    @default(0)
+  latencyMs        Int      @default(0)
+  userId           String?
+  platform         String?
+  createdAt        DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([success])
+  @@index([model])
+  @@index([userId])
+}

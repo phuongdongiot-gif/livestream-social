@@ -1,0 +1,40 @@
+# EXECUTION PLAN — HỆ THỐNG QUẢN LÝ & CHẤM ĐIỂM TỰ ĐỘNG CUỘC THI LIVESTREAM FACEBOOK & TIKTOK
+
+## Trạng thái tổng quan
+- [x] **PHA 1:** Khởi tạo Monorepo, Docker & Database Schema
+  - [x] Khởi tạo `pnpm` workspaces + Turborepo + `tsconfig.base.json`
+  - [x] Cấu hình `docker-compose.yml` (`postgres:16-alpine`, `redis:7-alpine` + healthcheck)
+  - [x] Xây dựng `packages/shared` (Enums, Zod schemas, DTOs, hằng số thể lệ)
+  - [x] Xây dựng `apps/api/prisma/schema.prisma` & `prisma/seed.ts`
+  - [x] Cấu hình NestJS core (`ValidationPipe`, `HttpExceptionFilter`, Swagger `/api/docs`, `GET /api/health`)
+  - [x] **QC GATE 1:** `docker compose up -d`, `prisma validate`, `prisma migrate dev --name init`, `pnpm db:seed`, build `shared` & `api`, verify `GET /api/health` & `GET /api/docs-json`
+- [x] **PHA 2:** Backend Core — Auth, Storage, pHash, AI Vision & Rule Engine
+  - [x] Module `auth` (JWT, bcrypt, `@Roles()`, `JwtAuthGuard`, `RolesGuard`, `@nestjs/throttler`)
+  - [x] Module `storage` (`StorageService` interface, `LocalDiskStorage`, `S3Storage`) & Anti-Duplicate (`sharp` 64-bit dHash + Hamming distance)
+  - [x] Module `ai-vision` (`@google/genai` `gemini-2.5-flash` Structured JSON Output + `MOCK_AI=true` scenarios)
+  - [x] Module `rule-engine` (Pure Domain Service, 8-step priority scoring, `Asia/Ho_Chi_Minh` timezone)
+  - [x] **QC GATE 2:** Unit tests Jest (`RuleEngine` + `pHash/Hamming` >= 12 test cases) PASS 100%
+- [x] **PHA 3:** Backend APIs — Submissions, Leaderboard & Admin
+  - [x] Submissions API (`POST /api/submissions`, `GET /api/submissions/me`)
+  - [x] Leaderboard API (`GET /api/leaderboard?period=day|week|all&search=`)
+  - [x] Admin API (`overview`, `submissions`, `review` + `AuditLog`, `export` CSV UTF-8 BOM, `config`)
+  - [x] **QC GATE 3:** Integration tests (Supertest + `MOCK_AI=true`, RBAC 403) PASS 100%
+- [x] **PHA 4:** Frontend UI/UX Cao Cấp (`apps/web`)
+  - [x] Layout & Navigation (Mobile Bottom Nav, Desktop Top Navbar, Admin Sidebar)
+  - [x] Auth pages (`/login`, `/register`)
+  - [x] Core Submission experience (`/submit`: Progress Banner, Platform Cards, 2 Dropzones, 3-step Loading Overlay, Result Modal)
+  - [x] History (`/my-submissions`) & Leaderboard (`/leaderboard` with Top 3 Podium)
+  - [x] Admin Portal (`/admin`, `/admin/review` Split-Screen + Lightbox + AuditLog, `/admin/submissions` + CSV Export, `/admin/settings`)
+  - [x] **QC GATE 4:** `pnpm --filter web lint`, `pnpm --filter web typecheck`, `pnpm --filter web build` 0 errors
+- [x] **PHA 5:** Full-Stack E2E Testing & UI Audit (Playwright)
+  - [x] Kịch bản 1: Auto-Approve flow + Leaderboard verification
+  - [x] Kịch bản 2: Manual Review (`low_confidence` -> Admin edit & approve -> Leaderboard update)
+  - [x] Kịch bản 3: Security (non-admin blocked on `/admin`) & Validation (missing images)
+  - [x] Responsive (`375x812` & `1440x900`) no `overflow-x`, no console/Hydration errors
+  - [x] **QC GATE 5:** Playwright E2E suite PASS 100%
+- [x] **PHA 6:** Đóng gói Production & Smoke Test Triển khai
+  - [x] Multi-stage `Dockerfile` cho `apps/api` và `apps/web` (`output: 'standalone'`)
+  - [x] `docker-compose.prod.yml` trọn bộ (`postgres`, `redis`, `api`, `web`, `uploads` volume, healthchecks)
+  - [x] `.env.example` đầy đủ cho root, `apps/api`, `apps/web`
+  - [x] `README.md` hướng dẫn local, test và deploy
+  - [x] **QC GATE 6:** `pnpm build` toàn Monorepo & `docker compose -f docker-compose.prod.yml build` PASS 100%

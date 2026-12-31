@@ -1,0 +1,17 @@
+node_modules
+**/node_modules
+.git
+.turbo
+**/.next
+**/dist
+**/storybook-static
+uploads
+apps/api/uploads
+playwright-report
+test-results
+coverage
+.env
+.env.local
+apps/api/.env
+apps/web/.env.local
+*.log

@@ -1,0 +1,228 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+type AdminOverviewModel {
+  approvalRate: Float!
+  approvedCount: Int!
+  dailyChart: [DailyStatsPointModel!]!
+  needsReviewCount: Int!
+  rejectedCount: Int!
+  totalSubmissions: Int!
+  totalViews: Int!
+}
+
+input AdminReviewGqlInput {
+  durationMinutes: Int
+  interactionsCount: Int
+  note: String
+  rejectionReason: String
+  status: SubmissionStatus!
+  viewsCount: Int
+}
+
+input AdminSubmissionsFilterGqlInput {
+  dateFrom: String
+  dateTo: String
+  page: Int
+  pageSize: Int
+  platform: Platform
+  search: String
+  status: SubmissionStatus
+}
+
+type AiExtractedDataModel {
+  confidence_score: Float
+  duration_minutes: Float
+  has_project_branding: Boolean
+  interactions_count: Float
+  live_ended_at_iso: String
+  notes: String
+  platform_detected: String
+  tampering_suspicion_score: Float
+  views_count: Float
+}
+
+type AuditLogModel {
+  action: String!
+  actorId: String!
+  actorName: String
+  createdAt: String!
+  id: String!
+  newStatus: SubmissionStatus!
+  note: String
+  oldStatus: SubmissionStatus!
+  submissionId: String!
+}
+
+type AuthPayloadModel {
+  accessToken: String!
+  user: UserProfileModel!
+}
+
+type ContestConfigModel {
+  id: String!
+  manualReviewAll: Boolean!
+  maxSessionsPerDay: Int!
+  minDurationMinutes: Int!
+  projectKeywords: [String!]!
+  submitWindowHours: Int!
+  updatedAt: String!
+}
+
+type DailyStatsPointModel {
+  approved: Int!
+  date: String!
+  needsReview: Int!
+  rejected: Int!
+  total: Int!
+}
+
+type DeleteSubmissionsResultModel {
+  deletedCount: Int!
+  deletedIds: [String!]!
+}
+
+type LeaderboardEntryModel {
+  approvedSessions: Int!
+  employeeCode: String
+  fullName: String!
+  rank: Int!
+  score: Int!
+  totalDurationMinutes: Int!
+  totalInteractions: Int!
+  totalViews: Int!
+  userId: String!
+}
+
+input LoginGqlInput {
+  password: String!
+  phone: String!
+}
+
+type Mutation {
+  deleteSubmissions(ids: [String!]!): DeleteSubmissionsResultModel!
+  login(input: LoginGqlInput!): AuthPayloadModel!
+  register(input: RegisterGqlInput!): AuthPayloadModel!
+  registerLiveLink(input: RegisterLiveLinkInput!): SubmissionModel!
+  reviewSubmission(id: String!, input: AdminReviewGqlInput!): SubmissionModel!
+  updateContestConfig(input: UpdateContestConfigGqlInput!): ContestConfigModel!
+}
+
+type MySubmissionsModel {
+  completedStepsToday: Int!
+  items: [SubmissionModel!]!
+  manualReviewAll: Boolean!
+  maxPerDay: Int!
+  projectKeywords: [String!]!
+  todayCount: Int!
+  todaySessions: [SubmissionModel!]!
+  totalStepsPerDay: Int!
+}
+
+type PaginatedSubmissionsModel {
+  items: [SubmissionModel!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+  totalPages: Int!
+}
+
+enum Platform {
+  FACEBOOK
+  TIKTOK
+}
+
+type Query {
+  adminOverview: AdminOverviewModel!
+  adminSubmission(id: String!): SubmissionModel!
+  adminSubmissions(filter: AdminSubmissionsFilterGqlInput): PaginatedSubmissionsModel!
+  contestConfig: ContestConfigModel!
+  leaderboard(period: String, platform: Platform, search: String, sortBy: String): [LeaderboardEntryModel!]!
+  me: UserProfileModel!
+  mySubmissions(status: SubmissionStatus): MySubmissionsModel!
+}
+
+input RegisterGqlInput {
+  employeeCode: String
+  fullName: String!
+  password: String!
+  phone: String!
+}
+
+input RegisterLiveLinkInput {
+  channelUrl: String!
+  platform: Platform!
+  sessionSlot: Int
+}
+
+type ReviewerModel {
+  fullName: String!
+  id: String!
+}
+
+type SubmissionModel {
+  aiConfidence: Float!
+  aiExtractedData: AiExtractedDataModel
+  auditLogs: [AuditLogModel!]
+  channelUrl: String!
+  durationMinutes: Int!
+  hasProjectBranding: Boolean!
+  id: String!
+  inLiveImageUrl: String
+  interactionsCount: Int!
+  linkSubmittedAt: String
+  liveEndedAt: String
+  platform: Platform!
+  proofSubmittedAt: String
+  rejectionReason: String
+  reviewedAt: String
+  reviewedBy: ReviewerModel
+  reviewedById: String
+  sessionSlot: Int
+  status: SubmissionStatus!
+  submittedAt: String!
+  summaryImagePhash: String
+  summaryImageUrl: String
+  tamperingScore: Float!
+  user: SubmissionUserModel
+  userId: String!
+  viewsCount: Int!
+}
+
+enum SubmissionStatus {
+  APPROVED
+  LINK_SUBMITTED
+  NEEDS_REVIEW
+  PENDING_AI
+  REJECTED
+}
+
+type SubmissionUserModel {
+  employeeCode: String
+  fullName: String!
+  id: String!
+  phone: String!
+}
+
+input UpdateContestConfigGqlInput {
+  manualReviewAll: Boolean
+  maxSessionsPerDay: Int!
+  minDurationMinutes: Int!
+  projectKeywords: [String!]!
+  submitWindowHours: Int!
+}
+
+type UserProfileModel {
+  createdAt: String!
+  employeeCode: String
+  fullName: String!
+  id: String!
+  phone: String!
+  role: UserRole!
+}
+
+enum UserRole {
+  ADMIN
+  CONTESTANT
+}

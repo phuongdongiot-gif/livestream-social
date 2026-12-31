@@ -1,0 +1,574 @@
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
+import * as bcrypt from 'bcryptjs';
+import {
+  AdminOverviewDto,
+  AdminResetPasswordResultDto,
+  AdminUserListItemDto,
+  ContestConfigDto,
+  DailyStatsPoint,
+  LinkVerificationResultDto,
+  PaginatedResponse,
+  SubmissionDto,
+  SubmissionStatus,
+} from 'shared';
+import {
+  DOMAIN_EVENTS,
+  SubmissionReviewedEvent,
+  SubmissionsDeletedEvent,
+} from '../../domain/events/domain-events';
+import {
+  AI_VISION_PORT,
+  AiVisionPort,
+} from '../../domain/ports/ai-vision.port';
+import {
+  EVENT_BUS_PORT,
+  EventBusPort,
+} from '../../domain/ports/event-bus.port';
+import {
+  SUBMISSION_REPOSITORY_PORT,
+  SubmissionFilterCriteria,
+  SubmissionRepositoryPort,
+} from '../../domain/ports/submission-repository.port';
+import {
+  USER_REPOSITORY_PORT,
+  UserRepositoryPort,
+} from '../../domain/ports/user-repository.port';
+import { STORAGE_SERVICE, StorageService } from '../../domain/storage.port';
+import {
+  getRecentVietnamDateKeys,
+  getVietnamDateKey,
+  parseVietnamDateEndUtc,
+  parseVietnamDateStartUtc,
+} from '../../domain/timezone.util';
+import {
+  AdminResetPasswordDto,
+  AdminReviewDto,
+  AdminSubmissionsQueryDto,
+  UpdateContestConfigDto,
+} from '../../presentation/admin/dto/admin.dto';
+import { ContestConfigService } from '../config/contest-config.service';
+import { CacheService } from '../../infrastructure/cache/cache.service';
+import { LinkVerifierService } from './link-verifier.service';
+import { SubmissionsExcelExportService } from './submissions-excel-export.service';
+
+@Injectable()
+export class AdminService {
+  private readonly logger = new Logger(AdminService.name);
+
+  constructor(
+    @Inject(SUBMISSION_REPOSITORY_PORT)
+    private readonly submissionRepo: SubmissionRepositoryPort,
+    @Inject(USER_REPOSITORY_PORT)
+    private readonly userRepo: UserRepositoryPort,
+    @Inject(EVENT_BUS_PORT)
+    private readonly eventBus: EventBusPort,
+    @Inject(STORAGE_SERVICE)
+    private readonly storage: StorageService,
+    @Inject(AI_VISION_PORT)
+    private readonly aiVision: AiVisionPort,
+    private readonly configService: ContestConfigService,
+    private readonly excelExportService: SubmissionsExcelExportService,
+    private readonly linkVerifier: LinkVerifierService,
+    @Optional() private readonly cache?: CacheService,
+  ) {}
+
+  async getOverview(): Promise<AdminOverviewDto> {
+    const todayVnKey = getVietnamDateKey(new Date());
+    const overviewCacheKey = `admin:overview:${todayVnKey}`;
+    const cached = await this.cache?.get<AdminOverviewDto>(overviewCacheKey);
+    if (cached) return cached;
+
+    const recentDateKeys = getRecentVietnamDateKeys(14);
+    const oldestStartUtc = parseVietnamDateStartUtc(recentDateKeys[0]);
+    const stats = await this.submissionRepo.getOverviewStats(oldestStartUtc);
+
+    const chartMap = new Map<string, DailyStatsPoint>();
+    for (const dateKey of recentDateKeys) {
+      chartMap.set(dateKey, {
+        date: dateKey,
+        total: 0,
+        approved: 0,
+        needsReview: 0,
+        rejected: 0,
+      });
+    }
+
+    for (const row of stats.recentRows) {
+      const key = getVietnamDateKey(row.submittedAt);
+      const bucket = chartMap.get(key);
+      if (!bucket) continue;
+      bucket.total += 1;
+      if (row.status === SubmissionStatus.APPROVED) bucket.approved += 1;
+      else if (row.status === SubmissionStatus.NEEDS_REVIEW)
+        bucket.needsReview += 1;
+      else if (row.status === SubmissionStatus.REJECTED) bucket.rejected += 1;
+    }
+
+    const approvalRate =
+      stats.totalSubmissions > 0
+        ? Math.round((stats.approvedCount / stats.totalSubmissions) * 1000) / 10
+        : 0;
+
+    const result: AdminOverviewDto = {
+      totalSubmissions: stats.totalSubmissions,
+      totalViews: stats.approvedViewsSum,
+      needsReviewCount: stats.needsReviewCount,
+      approvalRate,
+      approvedCount: stats.approvedCount,
+      rejectedCount: stats.rejectedCount,
+      dailyChart: Array.from(chartMap.values()),
+    };
+
+    await this.cache?.set(overviewCacheKey, result, 20);
+    return result;
+  }
+
+  async getSubmissions(
+    query: AdminSubmissionsQueryDto,
+  ): Promise<PaginatedResponse<SubmissionDto>> {
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 20;
+    const criteria = this.toFilterCriteria(query);
+    const { total, items } = await this.submissionRepo.findPaginated(
+      criteria,
+      page,
+      pageSize,
+    );
+
+    return {
+      items,
+      total,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    };
+  }
+
+  async getSubmissionById(id: string): Promise<SubmissionDto> {
+    const record = await this.submissionRepo.findByIdWithAudit(id);
+    if (!record) {
+      throw new NotFoundException('Không tìm thấy bài nộp');
+    }
+    return record;
+  }
+
+  async verifySubmissionLink(id: string): Promise<LinkVerificationResultDto> {
+    const record = await this.getSubmissionById(id);
+    return this.linkVerifier.verifyLiveLink(record.channelUrl, record.platform);
+  }
+
+  async analyzeSubmissionWithAi(
+    submissionId: string,
+    adminId: string,
+    mockScenario?: string,
+  ): Promise<SubmissionDto> {
+    const existing = await this.getSubmissionById(submissionId);
+    if (!existing.inLiveImageUrl || !existing.summaryImageUrl) {
+      throw new BadRequestException(
+        'Bài nộp này chưa có đủ 02 ảnh minh chứng (đang ở Bước 1) nên không thể chạy AI Vision.',
+      );
+    }
+
+    const inLiveKey = this.extractStorageKey(existing.inLiveImageUrl);
+    const summaryKey = this.extractStorageKey(existing.summaryImageUrl);
+    if (!inLiveKey || !summaryKey) {
+      throw new BadRequestException(
+        'Không xác định được đường dẫn lưu trữ ảnh minh chứng.',
+      );
+    }
+
+    let inLiveFile: { buffer: Buffer; mimeType: string };
+    let summaryFile: { buffer: Buffer; mimeType: string };
+    try {
+      [inLiveFile, summaryFile] = await Promise.all([
+        this.storage.readBuffer(inLiveKey),
+        this.storage.readBuffer(summaryKey),
+      ]);
+    } catch {
+      throw new BadRequestException(
+        'Không thể đọc file ảnh minh chứng trên máy chủ (ảnh có thể đã bị xóa hoặc không còn tồn tại).',
+      );
+    }
+
+    const config = await this.configService.getOrCreateDefault();
+    const aiData = await this.aiVision.analyzeLivestreamProofs({
+      userId: adminId,
+      inLiveBuffer: inLiveFile.buffer,
+      inLiveMimeType: inLiveFile.mimeType,
+      summaryBuffer: summaryFile.buffer,
+      summaryMimeType: summaryFile.mimeType,
+      declaredPlatform: existing.platform,
+      projectKeywords: config.projectKeywords,
+      mockScenario,
+      referenceTime: new Date(existing.submittedAt),
+    });
+
+    const parsedEnd = new Date(aiData.live_ended_at_iso);
+    const liveEndedAt = Number.isNaN(parsedEnd.getTime())
+      ? new Date(existing.liveEndedAt ?? existing.submittedAt)
+      : parsedEnd;
+
+    return this.submissionRepo.updateAiAnalysisWithAudit({
+      submissionId: existing.id,
+      adminId,
+      currentStatus: existing.status,
+      aiExtractedData: aiData,
+      aiConfidence: aiData.confidence_score,
+      tamperingScore: aiData.tampering_suspicion_score,
+      hasProjectBranding: aiData.has_project_branding,
+      durationMinutes: Math.round(aiData.duration_minutes),
+      viewsCount: Math.round(aiData.views_count),
+      interactionsCount: Math.round(aiData.interactions_count),
+      liveEndedAt,
+      note: `Admin chạy AI Vision đọc số liệu riêng lẻ: ${Math.round(aiData.duration_minutes)}p • ${Math.round(aiData.views_count)} views • ${Math.round(aiData.interactions_count)} tương tác`,
+    });
+  }
+
+  private extractStorageKey(url: string): string | null {
+    if (url.startsWith('/uploads/')) {
+      return url.slice('/uploads/'.length);
+    }
+    if (url.startsWith('https://ik.imagekit.io/')) {
+      return url;
+    }
+    const idx = url.indexOf('/submissions/');
+    if (idx >= 0) {
+      return url.slice(idx + 1);
+    }
+    return null;
+  }
+
+  async reviewSubmission(
+    submissionId: string,
+    adminId: string,
+    dto: AdminReviewDto,
+  ): Promise<SubmissionDto> {
+    const existing = await this.submissionRepo.findByIdWithAudit(submissionId);
+    if (!existing) {
+      throw new NotFoundException('Không tìm thấy bài nộp cần duyệt');
+    }
+
+    const nextDuration = dto.durationMinutes ?? existing.durationMinutes;
+    const nextViews = dto.viewsCount ?? existing.viewsCount;
+    const nextInteractions = dto.interactionsCount ?? existing.interactionsCount;
+    const nextRejectionReason =
+      dto.status === SubmissionStatus.APPROVED
+        ? null
+        : dto.rejectionReason?.trim() ||
+          existing.rejectionReason ||
+          'Bị từ chối bởi Admin';
+
+    const changes: Record<string, { before: unknown; after: unknown }> = {};
+    if (nextDuration !== existing.durationMinutes) {
+      changes.durationMinutes = {
+        before: existing.durationMinutes,
+        after: nextDuration,
+      };
+    }
+    if (nextViews !== existing.viewsCount) {
+      changes.viewsCount = { before: existing.viewsCount, after: nextViews };
+    }
+    if (nextInteractions !== existing.interactionsCount) {
+      changes.interactionsCount = {
+        before: existing.interactionsCount,
+        after: nextInteractions,
+      };
+    }
+    if (nextRejectionReason !== existing.rejectionReason) {
+      changes.rejectionReason = {
+        before: existing.rejectionReason,
+        after: nextRejectionReason,
+      };
+    }
+
+    const updated = await this.submissionRepo.reviewWithAudit({
+      submissionId,
+      adminId,
+      oldStatus: existing.status,
+      newStatus: dto.status,
+      durationMinutes: nextDuration,
+      viewsCount: nextViews,
+      interactionsCount: nextInteractions,
+      rejectionReason: nextRejectionReason,
+      changes,
+      note:
+        dto.note?.trim() ||
+        (dto.status === SubmissionStatus.APPROVED
+          ? 'Admin đã duyệt hợp lệ'
+          : nextRejectionReason || 'Bị từ chối bởi Admin'),
+    });
+
+    await Promise.all([
+      this.cache?.invalidateLeaderboard(),
+      this.cache?.invalidateAdminOverview(),
+    ]);
+
+    this.eventBus.publish(
+      DOMAIN_EVENTS.SUBMISSION_REVIEWED,
+      new SubmissionReviewedEvent(
+        submissionId,
+        adminId,
+        existing.status,
+        dto.status,
+        changes,
+      ),
+    );
+
+    return updated;
+  }
+
+  async deleteSubmissions(
+    ids: string[],
+    adminId: string,
+  ): Promise<{ deletedCount: number; deletedIds: string[] }> {
+    const uniqueIds = Array.from(
+      new Set(ids.map((id) => id.trim()).filter(Boolean)),
+    );
+
+    if (uniqueIds.length === 0) {
+      throw new BadRequestException('Vui lòng chọn ít nhất 01 bài nộp để xóa.');
+    }
+    if (uniqueIds.length > 100) {
+      throw new BadRequestException(
+        'Chỉ có thể xóa tối đa 100 bài nộp trong một lần thao tác.',
+      );
+    }
+
+    const existing = await this.submissionRepo.findManyByIds(uniqueIds);
+    if (existing.length === 0) {
+      return { deletedCount: 0, deletedIds: [] };
+    }
+
+    const deletedIds = existing.map((item) => item.id);
+    const deletedCount = await this.submissionRepo.deleteManyByIds(deletedIds);
+
+    // Best-effort cleanup of stored proof images (local disk, ImageKit CDN, or S3)
+    const keysToDelete: string[] = [];
+    for (const item of existing) {
+      for (const url of [item.inLiveImageUrl, item.summaryImageUrl]) {
+        if (!url) continue;
+        const key = this.extractStorageKey(url);
+        if (key) {
+          keysToDelete.push(key);
+        }
+      }
+    }
+
+    await Promise.allSettled(
+      keysToDelete.map((key) =>
+        this.storage.delete(key).catch((err) => {
+          this.logger.warn(`Could not delete stored asset ${key}: ${String(err)}`);
+        }),
+      ),
+    );
+
+    await Promise.all([
+      this.cache?.invalidateLeaderboard(),
+      this.cache?.invalidateAdminOverview(),
+    ]);
+
+    this.eventBus.publish(
+      DOMAIN_EVENTS.SUBMISSIONS_DELETED,
+      new SubmissionsDeletedEvent(deletedIds, deletedCount, adminId),
+    );
+
+    return { deletedCount, deletedIds };
+  }
+
+  async exportSubmissionsCsv(query: AdminSubmissionsQueryDto): Promise<string> {
+    const criteria = this.toFilterCriteria(query);
+    const records = await this.submissionRepo.findAllMatching(criteria);
+
+    const statusLabels: Record<string, string> = {
+      [SubmissionStatus.LINK_SUBMITTED]: 'Đã nộp link (chờ ảnh)',
+      [SubmissionStatus.APPROVED]: 'Hợp lệ',
+      [SubmissionStatus.NEEDS_REVIEW]: 'Chờ duyệt',
+      [SubmissionStatus.REJECTED]: 'Từ chối',
+      [SubmissionStatus.PENDING_AI]: 'Chờ AI chấm',
+    };
+
+    const platformLabels: Record<string, string> = {
+      TIKTOK: 'TikTok Live',
+      FACEBOOK: 'Facebook Live',
+    };
+
+    const headers = [
+      'STT',
+      'Mã bài nộp',
+      'Họ tên người chơi',
+      'Số điện thoại',
+      'Mã nhân viên',
+      'Nền tảng',
+      'Link kênh LIVE',
+      'Thời lượng (phút)',
+      'Lượt xem',
+      'Tương tác',
+      'Điểm quy đổi',
+      'Độ tin cậy AI',
+      'Nghi ngờ chỉnh sửa',
+      'Content / #Hashtag dự án',
+      'Trạng thái',
+      'Lý do từ chối / Ghi chú',
+      'Kết thúc LIVE (UTC+7)',
+      'Thời gian nộp (UTC+7)',
+      'Người duyệt',
+    ];
+
+    const lines = [headers.map((c) => this.escapeCsvCell(c)).join(',')];
+
+    records.forEach((r, idx) => {
+      const score =
+        r.status === SubmissionStatus.APPROVED
+          ? r.viewsCount + r.interactionsCount * 5 + 500
+          : 0;
+
+      const row = [
+        String(idx + 1),
+        r.id,
+        r.user?.fullName ?? '',
+        r.user?.phone ?? '',
+        r.user?.employeeCode ?? '',
+        platformLabels[r.platform] ?? r.platform,
+        r.channelUrl,
+        String(r.durationMinutes),
+        String(r.viewsCount),
+        String(r.interactionsCount),
+        String(score),
+        `${Math.round(r.aiConfidence * 100)}%`,
+        `${Math.round(r.tamperingScore * 100)}%`,
+        r.hasProjectBranding ? 'Có' : 'Không',
+        statusLabels[r.status] ?? r.status,
+        r.rejectionReason ?? '',
+        r.liveEndedAt ? this.formatVnDateTime(r.liveEndedAt) : 'Chưa nộp ảnh',
+        this.formatVnDateTime(r.submittedAt),
+        r.reviewedBy?.fullName ?? '',
+      ];
+      lines.push(row.map((c) => this.escapeCsvCell(c)).join(','));
+    });
+
+    return '\uFEFF' + lines.join('\r\n');
+  }
+
+  async exportSubmissionsXlsx(
+    query: AdminSubmissionsQueryDto,
+  ): Promise<Buffer> {
+    const criteria = this.toFilterCriteria(query);
+    const records = await this.submissionRepo.findAllMatching(criteria);
+    return this.excelExportService.buildWorkbookBuffer(records);
+  }
+
+  private formatVnDateTime(iso: string): string {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(d);
+    const get = (type: string) =>
+      parts.find((p) => p.type === type)?.value ?? '';
+    return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}`;
+  }
+
+  async listUsers(search?: string): Promise<AdminUserListItemDto[]> {
+    return this.userRepo.listUsersWithStats(search);
+  }
+
+  async resetUserPassword(
+    targetUserId: string,
+    dto: AdminResetPasswordDto,
+  ): Promise<AdminResetPasswordResultDto> {
+    const user = await this.userRepo.findById(targetUserId);
+    if (!user) {
+      throw new NotFoundException('Không tìm thấy tài khoản người dùng');
+    }
+
+    const nextHash = await bcrypt.hash(dto.newPassword, 10);
+    await this.userRepo.updatePasswordHash(user.id, nextHash);
+
+    return {
+      success: true,
+      userId: user.id,
+      phone: user.phone,
+      fullName: user.fullName,
+      message: `Đã đặt lại mật khẩu cho ${user.fullName} (${user.phone}) thành công!`,
+    };
+  }
+
+  async getConfig(): Promise<ContestConfigDto> {
+    const config = await this.configService.getOrCreateDefault();
+    return {
+      id: config.id,
+      maxSessionsPerDay: config.maxSessionsPerDay,
+      minDurationMinutes: config.minDurationMinutes,
+      submitWindowHours: config.submitWindowHours,
+      projectKeywords: config.projectKeywords,
+      manualReviewAll: config.manualReviewAll,
+      updatedAt: config.updatedAt.toISOString(),
+    };
+  }
+
+  async updateConfig(dto: UpdateContestConfigDto): Promise<ContestConfigDto> {
+    const cleanedKeywords = dto.projectKeywords
+      .map((k) => k.trim())
+      .filter(Boolean);
+    const updated = await this.configService.updateConfig({
+      maxSessionsPerDay: dto.maxSessionsPerDay,
+      minDurationMinutes: dto.minDurationMinutes,
+      submitWindowHours: dto.submitWindowHours,
+      projectKeywords: cleanedKeywords,
+      manualReviewAll: dto.manualReviewAll,
+    });
+    return {
+      id: updated.id,
+      maxSessionsPerDay: updated.maxSessionsPerDay,
+      minDurationMinutes: updated.minDurationMinutes,
+      submitWindowHours: updated.submitWindowHours,
+      projectKeywords: updated.projectKeywords,
+      manualReviewAll: updated.manualReviewAll,
+      updatedAt: updated.updatedAt.toISOString(),
+    };
+  }
+
+  private toFilterCriteria(
+    query: AdminSubmissionsQueryDto,
+  ): SubmissionFilterCriteria {
+    return {
+      status: query.status,
+      platform: query.platform,
+      submittedFromUtc:
+        query.dateFrom && /^\d{4}-\d{2}-\d{2}$/.test(query.dateFrom)
+          ? parseVietnamDateStartUtc(query.dateFrom)
+          : undefined,
+      submittedToUtc:
+        query.dateTo && /^\d{4}-\d{2}-\d{2}$/.test(query.dateTo)
+          ? parseVietnamDateEndUtc(query.dateTo)
+          : undefined,
+      search: query.search,
+    };
+  }
+
+  private escapeCsvCell(value: string): string {
+    let str = String(value ?? '');
+    // Neutralize Excel/CSV formula injection (=, +, -, @, tab, CR)
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`;
+    }
+    if (/[",\r\n]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  }
+}
