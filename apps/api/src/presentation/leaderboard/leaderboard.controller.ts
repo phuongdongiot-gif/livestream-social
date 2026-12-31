@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Header, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { LeaderboardSortBy, Platform } from 'shared';
 import { ContestConfigService } from '../../application/config/contest-config.service';
@@ -16,6 +16,7 @@ export class LeaderboardController {
   ) {}
 
   @Get('config')
+  @Header('Cache-Control', 'public, max-age=15, stale-while-revalidate=30')
   @ApiOperation({
     summary:
       'Lấy cấu hình công khai của cuộc thi (giải thưởng, #hashtag, thời gian thi)',
@@ -25,6 +26,7 @@ export class LeaderboardController {
   }
 
   @Get()
+  @Header('Cache-Control', 'public, max-age=15, stale-while-revalidate=30')
   @ApiOperation({
     summary:
       'Bảng xếp hạng người chơi theo Tổng điểm, Giải Thời lượng hoặc Giải Số lượng (hỗ trợ lọc ngày/tuần/tất cả & nền tảng)',

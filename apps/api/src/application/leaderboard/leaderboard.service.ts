@@ -38,9 +38,7 @@ export class LeaderboardService {
     const now = new Date();
     const vnDateKey = getVietnamDateKey(now);
     const cacheKey = `lb:${period}:${vnDateKey}:${platform ?? 'ALL'}`;
-    let ranked = await this.cache.get(cacheKey);
-
-    if (!ranked) {
+    const ranked = await this.cache.getOrSet(cacheKey, async () => {
       let startUtc: Date | undefined;
       let endUtc: Date | undefined;
 
@@ -53,11 +51,14 @@ export class LeaderboardService {
         endUtc = now;
       }
 
-      const rows = await this.submissionRepo.findApprovedForLeaderboard(
-        startUtc,
-        endUtc,
-        platform,
-      );
+      const [rows, config] = await Promise.all([
+        this.submissionRepo.findApprovedForLeaderboard(
+          startUtc,
+          endUtc,
+          platform,
+        ),
+        this.configService?.getOrCreateDefault(),
+      ]);
 
       const map = new Map<
         string,
@@ -92,11 +93,10 @@ export class LeaderboardService {
         }
       }
 
-      const config = await this.configService?.getOrCreateDefault();
       const rewardPerSessionVnd =
         config?.rewardPerSessionVnd ?? DEFAULT_REWARD_PER_SESSION_VND;
 
-      ranked = Array.from(map.values())
+      return Array.from(map.values())
         .map((entry) => ({
           ...entry,
           score:
@@ -115,9 +115,7 @@ export class LeaderboardService {
           ...entry,
           rank: idx + 1,
         }));
-
-      await this.cache.set(cacheKey, ranked);
-    }
+    });
 
     let result = ranked;
     if (sortBy === 'duration') {

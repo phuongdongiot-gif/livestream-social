@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -27,6 +28,7 @@ import {
   USER_REPOSITORY_PORT,
   UserRepositoryPort,
 } from '../../domain/ports/user-repository.port';
+import { CacheService } from '../../infrastructure/cache/cache.service';
 import {
   ChangePasswordDto,
   LoginDto,
@@ -43,6 +45,7 @@ export class AuthService {
     @Inject(EVENT_BUS_PORT)
     private readonly eventBus: EventBusPort,
     private readonly jwtService: JwtService,
+    @Optional() private readonly cache?: CacheService,
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthResponse> {
@@ -151,6 +154,7 @@ export class AuthService {
       user.id,
       nextHash,
     );
+    await this.cache?.invalidateAuthUser(user.id);
     this.logger.log(
       `[Task:ChangePassword] Updated password & revoked old sessions for phone=${user.phone} (tokenVersion=${nextTokenVersion})`,
     );

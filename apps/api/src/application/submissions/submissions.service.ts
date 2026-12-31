@@ -61,6 +61,12 @@ export class SubmissionsService {
   private readonly logger = new Logger(SubmissionsService.name);
   private readonly ruleEngine = new RuleEngine();
   private readonly userSubmissionLocks = new Map<string, Promise<unknown>>();
+  private readonly maxConcurrentProofPipelines = Math.max(
+    1,
+    Number(process.env.MAX_CONCURRENT_PROOF_PIPELINES || 4),
+  );
+  private activeProofPipelines = 0;
+  private readonly proofPipelineWaiters: Array<() => void> = [];
 
   constructor(
     @Inject(SUBMISSION_REPOSITORY_PORT)
@@ -218,14 +224,17 @@ export class SubmissionsService {
 
     const platform = cmd.platform ?? existing.platform;
     const channelUrl = (cmd.channelUrl ?? existing.channelUrl).trim();
-    const analyzed = await this.analyzeAndEvaluateProofs({
-      userId: cmd.userId,
-      platform,
-      inLiveImage: cmd.inLiveImage,
-      summaryImage: cmd.summaryImage,
-      mockScenario: cmd.mockScenario,
-      excludeSubmissionId: existing.id,
-    });
+    const analyzed = await this.withProofPipelineSlot(() =>
+      this.analyzeAndEvaluateProofs({
+        userId: cmd.userId,
+        platform,
+        inLiveImage: cmd.inLiveImage,
+        summaryImage: cmd.summaryImage,
+        mockScenario: cmd.mockScenario,
+        excludeSubmissionId: existing.id,
+        canUseCachedPhashes: !existing.summaryImagePhash,
+      }),
+    );
 
     const updated = await this.submissionRepo.completeProofWithAudit({
       submissionId: existing.id,
@@ -260,10 +269,13 @@ export class SubmissionsService {
         'Hệ thống tự động chấm hợp lệ',
     });
 
-    await this.cache?.invalidateAdminOverview();
-    if (analyzed.evaluation.status === SubmissionStatus.APPROVED) {
-      await this.cache?.invalidateLeaderboard();
-    }
+    await Promise.all([
+      this.cache?.invalidateAdminOverview(),
+      this.cache?.invalidateSummaryPhashes(),
+      analyzed.evaluation.status === SubmissionStatus.APPROVED
+        ? this.cache?.invalidateLeaderboard()
+        : Promise.resolve(),
+    ]);
 
     this.eventBus.publish(
       DOMAIN_EVENTS.SUBMISSION_EVALUATED,
@@ -294,13 +306,16 @@ export class SubmissionsService {
   private async processSubmission(
     cmd: SubmitLivestreamCommand,
   ): Promise<SubmissionDto & { todayCount: number; maxPerDay: number }> {
-    const analyzed = await this.analyzeAndEvaluateProofs({
-      userId: cmd.userId,
-      platform: cmd.platform,
-      inLiveImage: cmd.inLiveImage,
-      summaryImage: cmd.summaryImage,
-      mockScenario: cmd.mockScenario,
-    });
+    const analyzed = await this.withProofPipelineSlot(() =>
+      this.analyzeAndEvaluateProofs({
+        userId: cmd.userId,
+        platform: cmd.platform,
+        inLiveImage: cmd.inLiveImage,
+        summaryImage: cmd.summaryImage,
+        mockScenario: cmd.mockScenario,
+        canUseCachedPhashes: true,
+      }),
+    );
 
     // Pick next available slot for 1-shot submissions so they align with the 3-slot tracker
     const vnRange = getVietnamDayRange(analyzed.submittedAt);
@@ -359,10 +374,13 @@ export class SubmissionsService {
         'Hệ thống tự động chấm hợp lệ',
     });
 
-    await this.cache?.invalidateAdminOverview();
-    if (analyzed.evaluation.status === SubmissionStatus.APPROVED) {
-      await this.cache?.invalidateLeaderboard();
-    }
+    await Promise.all([
+      this.cache?.invalidateAdminOverview(),
+      this.cache?.invalidateSummaryPhashes(),
+      analyzed.evaluation.status === SubmissionStatus.APPROVED
+        ? this.cache?.invalidateLeaderboard()
+        : Promise.resolve(),
+    ]);
 
     this.eventBus.publish(
       DOMAIN_EVENTS.SUBMISSION_EVALUATED,
@@ -397,6 +415,7 @@ export class SubmissionsService {
     summaryImage?: UploadedMulterFile;
     mockScenario?: string;
     excludeSubmissionId?: string;
+    canUseCachedPhashes?: boolean;
   }) {
     this.validateImageFile(params.inLiveImage, 'Ảnh đang LIVE (inLiveImage)');
     this.validateImageFile(
@@ -446,9 +465,16 @@ export class SubmissionsService {
       );
     }
 
-    const existingHashes = await this.submissionRepo.findAllSummaryPhashes(
-      params.excludeSubmissionId,
-    );
+    const existingHashes =
+      params.canUseCachedPhashes && this.cache
+        ? await this.cache.getOrSet<string[]>(
+            'submissions:phashes',
+            60,
+            () => this.submissionRepo.findAllSummaryPhashes(),
+          )
+        : await this.submissionRepo.findAllSummaryPhashes(
+            params.excludeSubmissionId,
+          );
     const dupCheck = this.imageHash.findDuplicate(summaryPhash, existingHashes);
     this.logger.log(
       `[Task:pHash] hash=${summaryPhash} compared=${existingHashes.length} dup=${dupCheck.isDuplicate}${dupCheck.distance !== null ? ` dist=${dupCheck.distance}` : ''}`,
@@ -780,6 +806,32 @@ export class SubmissionsService {
       if (this.userSubmissionLocks.get(userId) === tail) {
         this.userSubmissionLocks.delete(userId);
       }
+    }
+  }
+
+  /**
+   * Bounds concurrent heavy Sharp + ImageKit + Gemini Vision pipelines so
+   * simultaneous proof uploads queue gracefully without spiking CPU/RAM or
+   * triggering Gemini RPM 429 limits.
+   */
+  private async withProofPipelineSlot<T>(task: () => Promise<T>): Promise<T> {
+    while (this.activeProofPipelines >= this.maxConcurrentProofPipelines) {
+      const waitStart = Date.now();
+      await new Promise<void>((resolve) => {
+        this.proofPipelineWaiters.push(resolve);
+      });
+      this.logger.log(
+        `[Task:ProofQueue] Resumed after waiting ${Date.now() - waitStart}ms (active=${this.activeProofPipelines}/${this.maxConcurrentProofPipelines})`,
+      );
+    }
+
+    this.activeProofPipelines += 1;
+    try {
+      return await task();
+    } finally {
+      this.activeProofPipelines = Math.max(0, this.activeProofPipelines - 1);
+      const next = this.proofPipelineWaiters.shift();
+      if (next) next();
     }
   }
 }

@@ -19,13 +19,14 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { MAX_UPLOAD_FILE_SIZE_BYTES, SubmissionStatus } from 'shared';
 import {
   SubmissionsService,
   UploadedMulterFile,
 } from '../../application/submissions/submissions.service';
 import { AuthenticatedUser, CurrentUser } from '../auth/current-user.decorator';
+import { GqlThrottlerGuard } from '../auth/gql-throttler.guard';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import {
   CreateSubmissionDto,
@@ -41,7 +42,7 @@ export class SubmissionsController {
   constructor(private readonly submissionsService: SubmissionsService) {}
 
   @Post()
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(GqlThrottlerGuard)
   @Throttle({ default: { limit: 15, ttl: 60_000 } })
   @ApiOperation({ summary: 'Nộp 02 ảnh minh chứng phiên LIVE và chấm điểm tự động bằng AI' })
   @ApiConsumes('multipart/form-data')
@@ -85,7 +86,7 @@ export class SubmissionsController {
   }
 
   @Post('link')
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(GqlThrottlerGuard)
   @Throttle({ default: { limit: 15, ttl: 60_000 } })
   @ApiOperation({
     summary:
@@ -104,7 +105,7 @@ export class SubmissionsController {
   }
 
   @Post(':id/proof')
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(GqlThrottlerGuard)
   @Throttle({ default: { limit: 15, ttl: 60_000 } })
   @ApiOperation({
     summary:

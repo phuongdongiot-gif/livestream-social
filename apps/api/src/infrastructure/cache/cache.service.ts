@@ -21,7 +21,10 @@ const LEADERBOARD_PLATFORMS = ['ALL', 'TIKTOK', 'FACEBOOK'] as const;
 export class CacheService {
   private readonly logger = new Logger(CacheService.name);
   private readonly memoryL1 = new Map<string, MemoryEntry>();
+  private readonly inFlight = new Map<string, Promise<unknown>>();
   private readonly keyPrefix = 'lm:';
+  private readonly l1MaxTtlMs = 10_000;
+  private readonly l1MaxEntries = 1_500;
 
   private get upstashUrl(): string | null {
     // Keep Jest E2E tests isolated in memory so automated tests never touch live Upstash keys
@@ -67,16 +70,51 @@ export class CacheService {
       const res = await this.upstashCommand<string | null>(['GET', fullKey]);
       if (res === null || res === undefined) return null;
       const parsed = JSON.parse(res) as T;
-      // Warm L1 for 3 seconds to avoid duplicate Upstash calls within burst page loads
-      this.memoryL1.set(fullKey, {
-        value: res,
-        expiresAt: Date.now() + 3_000,
-      });
+      // Warm L1 for 10 seconds to absorb concurrent bursts without hitting Upstash repeatedly
+      this.setMemoryL1(fullKey, res, this.l1MaxTtlMs);
       return parsed;
     } catch (err) {
       this.logger.warn(`Upstash GET "${fullKey}" fallback: ${String(err)}`);
       return null;
     }
+  }
+
+  /**
+   * Single-flight cache read-through (prevents Cache Stampede / Thundering Herd).
+   * When N concurrent requests miss cache for the same key, only 1 executes `loader()`
+   * while the other N-1 await the exact same in-flight Promise.
+   */
+  async getOrSet<T>(
+    key: string,
+    ttlSeconds: number,
+    loader: () => Promise<T>,
+    isValid?: (cached: T) => boolean,
+  ): Promise<T> {
+    const cached = await this.get<T>(key);
+    if (cached !== null && (!isValid || isValid(cached))) {
+      return cached;
+    }
+
+    const fullKey = this.withPrefix(key);
+    const pending = this.inFlight.get(fullKey) as Promise<T> | undefined;
+    if (pending) {
+      return pending;
+    }
+
+    const promise = (async () => {
+      try {
+        const fresh = await loader();
+        if (fresh !== null && fresh !== undefined) {
+          await this.set<T>(key, fresh, ttlSeconds);
+        }
+        return fresh;
+      } finally {
+        this.inFlight.delete(fullKey);
+      }
+    })();
+
+    this.inFlight.set(fullKey, promise);
+    return promise;
   }
 
   async set<T>(key: string, value: T, ttlSeconds: number): Promise<void> {
@@ -85,12 +123,9 @@ export class CacheService {
     const safeTtl = Math.max(1, Math.floor(ttlSeconds));
 
     const l1TtlMs = this.isUpstashEnabled()
-      ? Math.min(safeTtl * 1000, 3_000)
+      ? Math.min(safeTtl * 1000, this.l1MaxTtlMs)
       : safeTtl * 1000;
-    this.memoryL1.set(fullKey, {
-      value: serialized,
-      expiresAt: Date.now() + l1TtlMs,
-    });
+    this.setMemoryL1(fullKey, serialized, l1TtlMs);
 
     if (!this.isUpstashEnabled()) return;
 
@@ -172,6 +207,21 @@ export class CacheService {
     );
   }
 
+  /**
+   * Synchronously invalidates cached JWT user record so password/role/deletion changes take effect immediately.
+   */
+  async invalidateAuthUser(userId: string): Promise<void> {
+    if (!userId) return;
+    await this.del(`auth:user:${userId}`);
+  }
+
+  /**
+   * Synchronously invalidates cached summary pHash list on new proof upload or deletion.
+   */
+  async invalidateSummaryPhashes(): Promise<void> {
+    await this.del('submissions:phashes');
+  }
+
   async ping(): Promise<CachePingResult> {
     const start = Date.now();
     if (!this.isUpstashEnabled()) {
@@ -222,6 +272,25 @@ export class CacheService {
         details: host,
       };
     }
+  }
+
+  private setMemoryL1(fullKey: string, value: string, ttlMs: number): void {
+    if (this.memoryL1.size >= this.l1MaxEntries) {
+      const now = Date.now();
+      for (const [k, entry] of this.memoryL1.entries()) {
+        if (entry.expiresAt <= now) {
+          this.memoryL1.delete(k);
+        }
+      }
+      if (this.memoryL1.size >= this.l1MaxEntries) {
+        const oldestKey = this.memoryL1.keys().next().value;
+        if (oldestKey) this.memoryL1.delete(oldestKey);
+      }
+    }
+    this.memoryL1.set(fullKey, {
+      value,
+      expiresAt: Date.now() + ttlMs,
+    });
   }
 
   private clearMemoryByPrefix(subPrefix: string): void {

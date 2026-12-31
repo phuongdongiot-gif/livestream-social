@@ -13,6 +13,10 @@ import {
 
 const MAX_INPUT_PIXELS = 64_000_000; // 8000x8000 max to prevent decompression bombs
 
+// Bound libvips thread/memory usage so simultaneous proof uploads stay smooth on local hardware
+sharp.concurrency(Math.max(1, Number(process.env.SHARP_CONCURRENCY || 2)));
+sharp.cache({ memory: 64, files: 10, items: 50 });
+
 @Injectable()
 export class ImageHashService implements ImageHashPort {
   /**

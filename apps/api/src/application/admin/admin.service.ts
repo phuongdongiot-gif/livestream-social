@@ -87,67 +87,72 @@ export class AdminService {
   async getOverview(): Promise<AdminOverviewDto> {
     const todayVnKey = getVietnamDateKey(new Date());
     const overviewCacheKey = `admin:overview:${todayVnKey}`;
-    const cached = await this.cache?.get<AdminOverviewDto>(overviewCacheKey);
-    if (cached) return cached;
+    const computeOverview = async (): Promise<AdminOverviewDto> => {
+      const recentDateKeys = getRecentVietnamDateKeys(14);
+      const oldestStartUtc = parseVietnamDateStartUtc(recentDateKeys[0]);
+      const [stats, config] = await Promise.all([
+        this.submissionRepo.getOverviewStats(oldestStartUtc),
+        this.configService.getOrCreateDefault(),
+      ]);
 
-    const recentDateKeys = getRecentVietnamDateKeys(14);
-    const oldestStartUtc = parseVietnamDateStartUtc(recentDateKeys[0]);
-    const [stats, config] = await Promise.all([
-      this.submissionRepo.getOverviewStats(oldestStartUtc),
-      this.configService.getOrCreateDefault(),
-    ]);
+      const chartMap = new Map<string, DailyStatsPoint>();
+      for (const dateKey of recentDateKeys) {
+        chartMap.set(dateKey, {
+          date: dateKey,
+          total: 0,
+          approved: 0,
+          needsReview: 0,
+          rejected: 0,
+        });
+      }
 
-    const chartMap = new Map<string, DailyStatsPoint>();
-    for (const dateKey of recentDateKeys) {
-      chartMap.set(dateKey, {
-        date: dateKey,
-        total: 0,
-        approved: 0,
-        needsReview: 0,
-        rejected: 0,
-      });
-    }
+      for (const row of stats.recentRows) {
+        const key = getVietnamDateKey(row.submittedAt);
+        const bucket = chartMap.get(key);
+        if (!bucket) continue;
+        bucket.total += 1;
+        if (row.status === SubmissionStatus.APPROVED) bucket.approved += 1;
+        else if (row.status === SubmissionStatus.NEEDS_REVIEW)
+          bucket.needsReview += 1;
+        else if (row.status === SubmissionStatus.REJECTED) bucket.rejected += 1;
+      }
 
-    for (const row of stats.recentRows) {
-      const key = getVietnamDateKey(row.submittedAt);
-      const bucket = chartMap.get(key);
-      if (!bucket) continue;
-      bucket.total += 1;
-      if (row.status === SubmissionStatus.APPROVED) bucket.approved += 1;
-      else if (row.status === SubmissionStatus.NEEDS_REVIEW)
-        bucket.needsReview += 1;
-      else if (row.status === SubmissionStatus.REJECTED) bucket.rejected += 1;
-    }
+      const approvalRate =
+        stats.totalSubmissions > 0
+          ? Math.round((stats.approvedCount / stats.totalSubmissions) * 1000) /
+            10
+          : 0;
 
-    const approvalRate =
-      stats.totalSubmissions > 0
-        ? Math.round((stats.approvedCount / stats.totalSubmissions) * 1000) / 10
-        : 0;
+      const rewardPerSessionVnd = config.rewardPerSessionVnd ?? 60_000;
+      const totalPrizePoolVnd = config.totalPrizePoolVnd ?? 100_000_000;
+      const estimatedDisbursedVnd = stats.approvedCount * rewardPerSessionVnd;
+      const remainingPrizePoolVnd = Math.max(
+        0,
+        totalPrizePoolVnd - estimatedDisbursedVnd,
+      );
 
-    const rewardPerSessionVnd = config.rewardPerSessionVnd ?? 60_000;
-    const totalPrizePoolVnd = config.totalPrizePoolVnd ?? 100_000_000;
-    const estimatedDisbursedVnd = stats.approvedCount * rewardPerSessionVnd;
-    const remainingPrizePoolVnd = Math.max(
-      0,
-      totalPrizePoolVnd - estimatedDisbursedVnd,
-    );
-
-    const result: AdminOverviewDto = {
-      totalSubmissions: stats.totalSubmissions,
-      totalViews: stats.approvedViewsSum,
-      needsReviewCount: stats.needsReviewCount,
-      approvalRate,
-      approvedCount: stats.approvedCount,
-      rejectedCount: stats.rejectedCount,
-      rewardPerSessionVnd,
-      totalPrizePoolVnd,
-      estimatedDisbursedVnd,
-      remainingPrizePoolVnd,
-      dailyChart: Array.from(chartMap.values()),
+      return {
+        totalSubmissions: stats.totalSubmissions,
+        totalViews: stats.approvedViewsSum,
+        needsReviewCount: stats.needsReviewCount,
+        approvalRate,
+        approvedCount: stats.approvedCount,
+        rejectedCount: stats.rejectedCount,
+        rewardPerSessionVnd,
+        totalPrizePoolVnd,
+        estimatedDisbursedVnd,
+        remainingPrizePoolVnd,
+        dailyChart: Array.from(chartMap.values()),
+      };
     };
 
-    await this.cache?.set(overviewCacheKey, result, 20);
-    return result;
+    return this.cache
+      ? this.cache.getOrSet<AdminOverviewDto>(
+          overviewCacheKey,
+          20,
+          computeOverview,
+        )
+      : computeOverview();
   }
 
   async getSubmissions(
@@ -403,6 +408,7 @@ export class AdminService {
     await Promise.all([
       this.cache?.invalidateLeaderboard(),
       this.cache?.invalidateAdminOverview(),
+      this.cache?.invalidateSummaryPhashes(),
     ]);
 
     this.eventBus.publish(
@@ -627,7 +633,10 @@ export class AdminService {
       revokeSessions,
     });
 
-    await this.cache?.invalidateLeaderboard();
+    await Promise.all([
+      this.cache?.invalidateLeaderboard(),
+      this.cache?.invalidateAuthUser(existing.id),
+    ]);
 
     this.logger.log(
       `[Task:AdminUpdateUser] Updated id=${updated.id} phone=${updated.phone} name="${updated.fullName}" role=${existing.role}->${updated.role} revokeSessions=${revokeSessions} by admin=${adminId}`,
@@ -695,6 +704,8 @@ export class AdminService {
     await Promise.all([
       this.cache?.invalidateLeaderboard(),
       this.cache?.invalidateAdminOverview(),
+      this.cache?.invalidateAuthUser(existing.id),
+      this.cache?.invalidateSummaryPhashes(),
     ]);
 
     this.logger.log(
@@ -722,6 +733,7 @@ export class AdminService {
 
     const nextHash = await bcrypt.hash(dto.newPassword, 10);
     await this.userRepo.updatePasswordHash(user.id, nextHash);
+    await this.cache?.invalidateAuthUser(user.id);
     this.logger.log(
       `[Task:AdminResetPassword] Reset password & revoked sessions for phone=${user.phone} name="${user.fullName}"`,
     );

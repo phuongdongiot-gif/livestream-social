@@ -38,24 +38,9 @@ export class ContestConfigService {
   ) {}
 
   async getOrCreateDefault(): Promise<DomainContestConfig> {
-    const cached = await this.cache?.get<CachedContestConfig>(this.cacheKey);
-    if (cached && typeof cached.rewardPerSessionVnd === 'number') {
+    const loadSerialized = async (): Promise<CachedContestConfig> => {
+      const fresh = await this.configRepo.getOrCreateDefault();
       return {
-        ...cached,
-        contestStartAt: cached.contestStartAt
-          ? new Date(cached.contestStartAt)
-          : null,
-        contestEndAt: cached.contestEndAt
-          ? new Date(cached.contestEndAt)
-          : null,
-        updatedAt: new Date(cached.updatedAt),
-      };
-    }
-
-    const fresh = await this.configRepo.getOrCreateDefault();
-    await this.cache?.set<CachedContestConfig>(
-      this.cacheKey,
-      {
         ...fresh,
         contestStartAt: fresh.contestStartAt
           ? fresh.contestStartAt.toISOString()
@@ -64,10 +49,26 @@ export class ContestConfigService {
           ? fresh.contestEndAt.toISOString()
           : null,
         updatedAt: fresh.updatedAt.toISOString(),
-      },
-      this.cacheTtlSeconds,
-    );
-    return fresh;
+      };
+    };
+
+    const cached = this.cache
+      ? await this.cache.getOrSet<CachedContestConfig>(
+          this.cacheKey,
+          this.cacheTtlSeconds,
+          loadSerialized,
+          (c) => typeof c.rewardPerSessionVnd === 'number',
+        )
+      : await loadSerialized();
+
+    return {
+      ...cached,
+      contestStartAt: cached.contestStartAt
+        ? new Date(cached.contestStartAt)
+        : null,
+      contestEndAt: cached.contestEndAt ? new Date(cached.contestEndAt) : null,
+      updatedAt: new Date(cached.updatedAt),
+    };
   }
 
   async getPublicConfig(): Promise<PublicContestConfigDto> {

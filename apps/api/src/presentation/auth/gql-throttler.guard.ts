@@ -5,7 +5,17 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 @Injectable()
 export class GqlThrottlerGuard extends ThrottlerGuard {
   protected async getTracker(req: Record<string, unknown>): Promise<string> {
-    const headers = (req?.headers ?? {}) as Record<string, string | string[] | undefined>;
+    // On authenticated routes (e.g., submitting proofs/links), track per userId
+    // so dozens of sales sharing one office Wi-Fi NAT IP never block each other.
+    const user = req?.user as { id?: unknown } | undefined;
+    if (user && typeof user.id === 'string' && user.id.trim()) {
+      return `user:${user.id.trim()}`;
+    }
+
+    const headers = (req?.headers ?? {}) as Record<
+      string,
+      string | string[] | undefined
+    >;
     const cfIp = headers['cf-connecting-ip'];
     if (typeof cfIp === 'string' && cfIp.trim()) {
       return cfIp.trim();

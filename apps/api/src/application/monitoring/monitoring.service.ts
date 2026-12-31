@@ -1,5 +1,11 @@
 import { GoogleGenAI } from '@google/genai';
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  Optional,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import * as net from 'net';
 import {
@@ -40,9 +46,16 @@ const GEMINI_INPUT_USD_PER_1M = 0.5;
 const GEMINI_OUTPUT_USD_PER_1M = 3.0;
 const USD_TO_VND = 25_400;
 
+const API_LOG_BATCH_SIZE = 25;
+const API_LOG_FLUSH_INTERVAL_MS = 4_000;
+const API_LOG_MAX_BUFFER_SIZE = 500;
+
 @Injectable()
-export class MonitoringService {
+export class MonitoringService implements OnModuleDestroy {
   private readonly logger = new Logger(MonitoringService.name);
+  private readonly pendingApiLogs: Prisma.ApiRequestLogCreateManyInput[] = [];
+  private flushTimer: NodeJS.Timeout | null = null;
+  private isFlushingLogs = false;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -52,6 +65,14 @@ export class MonitoringService {
     @Optional()
     private readonly cache?: CacheService,
   ) {}
+
+  async onModuleDestroy(): Promise<void> {
+    if (this.flushTimer) {
+      clearTimeout(this.flushTimer);
+      this.flushTimer = null;
+    }
+    await this.flushPendingApiLogs();
+  }
 
   estimateGeminiCostUsd(
     promptTokens: number,
@@ -65,29 +86,62 @@ export class MonitoringService {
   }
 
   /**
-   * Fire-and-forget safe write for HTTP / GraphQL request telemetry.
+   * High-throughput buffered write for HTTP / GraphQL request telemetry.
+   * Coalesces concurrent requests into batch `createMany` inserts so bursts of
+   * cached reads never exhaust the Neon PostgreSQL connection pool.
    */
   recordApiRequest(input: RecordApiRequestInput): void {
-    void this.prisma.apiRequestLog
-      .create({
-        data: {
-          method: input.method.slice(0, 12),
-          path: input.path.slice(0, 240),
-          operation: input.operation ? input.operation.slice(0, 120) : null,
-          statusCode: input.statusCode,
-          durationMs: Math.max(0, Math.round(input.durationMs)),
-          userId: input.userId ?? null,
-          userPhone: input.userPhone ?? null,
-          ip: input.ip ? input.ip.slice(0, 64) : null,
-          userAgent: input.userAgent ? input.userAgent.slice(0, 240) : null,
-          errorMessage: input.errorMessage
-            ? input.errorMessage.slice(0, 500)
-            : null,
-        },
-      })
-      .catch((err) => {
-        this.logger.warn(`Failed to persist ApiRequestLog: ${String(err)}`);
-      });
+    // Drop oldest entry if buffer hits hard safety cap during prolonged DB outage
+    if (this.pendingApiLogs.length >= API_LOG_MAX_BUFFER_SIZE) {
+      this.pendingApiLogs.shift();
+    }
+
+    this.pendingApiLogs.push({
+      method: input.method.slice(0, 12),
+      path: input.path.slice(0, 240),
+      operation: input.operation ? input.operation.slice(0, 120) : null,
+      statusCode: input.statusCode,
+      durationMs: Math.max(0, Math.round(input.durationMs)),
+      userId: input.userId ?? null,
+      userPhone: input.userPhone ?? null,
+      ip: input.ip ? input.ip.slice(0, 64) : null,
+      userAgent: input.userAgent ? input.userAgent.slice(0, 240) : null,
+      errorMessage: input.errorMessage ? input.errorMessage.slice(0, 500) : null,
+      createdAt: new Date(),
+    });
+
+    if (this.pendingApiLogs.length >= API_LOG_BATCH_SIZE) {
+      void this.flushPendingApiLogs();
+      return;
+    }
+
+    if (!this.flushTimer) {
+      this.flushTimer = setTimeout(() => {
+        this.flushTimer = null;
+        void this.flushPendingApiLogs();
+      }, API_LOG_FLUSH_INTERVAL_MS);
+      // Do not keep Jest / Node process alive solely for telemetry timer
+      this.flushTimer.unref?.();
+    }
+  }
+
+  private async flushPendingApiLogs(): Promise<void> {
+    if (this.isFlushingLogs || this.pendingApiLogs.length === 0) {
+      return;
+    }
+    this.isFlushingLogs = true;
+    try {
+      while (this.pendingApiLogs.length > 0) {
+        const batch = this.pendingApiLogs.splice(0, API_LOG_BATCH_SIZE * 2);
+        await this.prisma.apiRequestLog.createMany({
+          data: batch,
+        });
+      }
+    } catch (err) {
+      this.logger.warn(`Failed to batch-persist ApiRequestLog: ${String(err)}`);
+    } finally {
+      this.isFlushingLogs = false;
+    }
   }
 
   /**

@@ -16,6 +16,17 @@ export class LeaderboardCacheService {
     return this.cache.set(key, data, this.ttlSeconds);
   }
 
+  getOrSet(
+    key: string,
+    loader: () => Promise<LeaderboardEntryDto[]>,
+  ): Promise<LeaderboardEntryDto[]> {
+    return this.cache.getOrSet<LeaderboardEntryDto[]>(
+      key,
+      this.ttlSeconds,
+      loader,
+    );
+  }
+
   invalidateAll(): Promise<void> {
     return this.cache.invalidateLeaderboard();
   }
