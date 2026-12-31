@@ -152,39 +152,42 @@ export default function AdminOverviewPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-              <span className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-3.5 text-xs font-bold text-slate-700 shadow-xs border border-slate-200/70 tabular-nums">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                Hợp lệ: {overview.approvedCount}
-              </span>
-              <Link
-                href="/admin/review"
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#111318] px-3.5 text-xs font-bold text-white shadow-xs hover:bg-slate-800 active:scale-95 transition-all tabular-nums"
-              >
-                <span
-                  className={cn(
-                    'h-2 w-2 rounded-full',
-                    overview.needsReviewCount > 0
-                      ? 'bg-rose-400 animate-pulse'
-                      : 'bg-emerald-400',
-                  )}
-                />
-                Chờ duyệt: {overview.needsReviewCount}
-              </Link>
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
+              {/* Compact Status Summary Chips */}
+              <div className="grid grid-cols-2 sm:flex items-center gap-2">
+                <span className="inline-flex h-10 items-center justify-center sm:justify-start gap-2 rounded-xl sm:rounded-full bg-white px-3.5 text-xs font-bold text-slate-700 shadow-xs border border-slate-200/80 tabular-nums">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  Hợp lệ: {overview.approvedCount}
+                </span>
+                <Link
+                  href="/admin/review"
+                  className="inline-flex h-10 items-center justify-center sm:justify-start gap-2 rounded-xl sm:rounded-full bg-[#111318] px-3.5 text-xs font-bold text-white shadow-xs hover:bg-slate-800 active:scale-95 transition-all tabular-nums"
+                >
+                  <span
+                    className={cn(
+                      'h-2 w-2 rounded-full',
+                      overview.needsReviewCount > 0
+                        ? 'bg-rose-400 animate-pulse'
+                        : 'bg-emerald-400',
+                    )}
+                  />
+                  Chờ duyệt: {overview.needsReviewCount}
+                </Link>
+              </div>
+
+              {/* Distinct Primary Action Button: Export Excel */}
               <button
                 type="button"
                 onClick={handleQuickExport}
                 disabled={exportMutation.isPending}
-                className="group inline-flex h-10 items-center gap-2 rounded-full border border-slate-200/80 bg-white pl-1.5 pr-3.5 text-xs font-bold text-[#111318] shadow-xs hover:bg-slate-50 active:scale-95 disabled:opacity-60 transition-all"
+                className="group inline-flex h-10 w-full sm:w-auto items-center justify-center gap-2 rounded-xl sm:rounded-full border border-emerald-300/90 bg-emerald-50 px-4 text-xs font-extrabold text-emerald-900 shadow-xs hover:bg-emerald-100 active:scale-[0.98] disabled:opacity-60 transition-all cursor-pointer"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D9F7C6] text-[#162914]">
-                  {exportMutation.isPending ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <FileSpreadsheet className="h-3.5 w-3.5" />
-                  )}
-                </span>
-                Xuất Excel
+                {exportMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-emerald-700" />
+                ) : (
+                  <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
+                )}
+                <span>Xuất báo cáo Excel (.xlsx)</span>
               </button>
             </div>
           </div>

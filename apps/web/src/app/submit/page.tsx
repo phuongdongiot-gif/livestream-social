@@ -205,21 +205,34 @@ function SubmitPageContent() {
     }
   };
 
+  const handleChannelUrlChange = (rawValue: string) => {
+    setChannelUrl(rawValue);
+    if (channelError) setChannelError(null);
+    const detected = detectPlatformFromUrl(rawValue);
+    if (detected) {
+      setPlatform(detected);
+    }
+  };
+
   const handlePasteChannelUrl = async () => {
     try {
-      const text = (await navigator.clipboard.readText()).trim();
-      if (!text) {
+      const rawText = (await navigator.clipboard.readText()).trim();
+      if (!rawText) {
         toast.info('Bộ nhớ tạm đang trống. Hãy sao chép link LIVE rồi bấm dán.');
         return;
       }
-      setChannelUrl(text);
+      const normalized = extractAndNormalizeLiveUrl(rawText);
+      setChannelUrl(normalized);
       if (channelError) setChannelError(null);
-      if (text.toLowerCase().includes('facebook.com') || text.toLowerCase().includes('fb.watch')) {
-        setPlatform(Platform.FACEBOOK);
-      } else if (text.toLowerCase().includes('tiktok.com')) {
-        setPlatform(Platform.TIKTOK);
+      const detected = detectPlatformFromUrl(normalized);
+      if (detected) {
+        setPlatform(detected);
       }
-      toast.success('Đã dán đường dẫn LIVE!');
+      toast.success(
+        detected
+          ? `Đã dán link & tự chọn ${detected === Platform.TIKTOK ? 'TikTok' : 'Facebook'}!`
+          : 'Đã dán đường dẫn LIVE!',
+      );
     } catch {
       toast.error('Trình duyệt chưa cấp quyền dán nhanh. Vui lòng chạm giữ ô nhập để dán.');
     }
@@ -227,11 +240,15 @@ function SubmitPageContent() {
 
   const handleRegisterLink = async (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmedUrl = channelUrl.trim();
+    const trimmedUrl = extractAndNormalizeLiveUrl(channelUrl);
     if (!trimmedUrl) {
       setChannelError('Vui lòng nhập đường dẫn kênh hoặc phiên LIVE.');
       toast.error('Vui lòng nhập đường dẫn phiên LIVE trước khi lưu.');
       return;
+    }
+
+    if (trimmedUrl !== channelUrl) {
+      setChannelUrl(trimmedUrl);
     }
 
     try {
@@ -242,9 +259,9 @@ function SubmitPageContent() {
       setChannelError(null);
     } catch {
       setChannelError(
-        'Link kênh phải là URL hợp lệ (bắt đầu bằng https:// hoặc http://).',
+        'Link kênh chưa đúng định dạng (VD: https://www.tiktok.com/@tenkenh/live).',
       );
-      toast.error('Link phiên LIVE chưa đúng định dạng https://...');
+      toast.error('Link phiên LIVE chưa đúng định dạng.');
       return;
     }
 
@@ -554,40 +571,31 @@ function SubmitPageContent() {
 
         {/* RIGHT COLUMN (8/12): Active Session 2-Step Workspace (First Above-the-Fold on Mobile!) */}
         <section className="order-1 lg:order-2 lg:col-span-8 pop-card rounded-2xl sm:rounded-[26px] p-4 sm:p-6 space-y-4 sm:space-y-5 min-w-0">
-          {/* Compact 1-Line Daily Progress Pill on Mobile (Full Tracker Card is right below) */}
-          <div className="lg:hidden rounded-2xl bg-[#FFA928]/25 border border-[#4E1313]/12 px-3.5 py-2.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="inline-flex h-7 shrink-0 items-center rounded-full bg-[#4E1313] px-2.5 text-[11px] font-black text-[#FFA928] tabular-nums">
+          {/* Header + Inline Mobile Progress Badge + Quick Session Switcher */}
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="min-w-0">
+                <h2 className="text-lg sm:text-xl font-black text-[#4E1313] flex items-center gap-2">
+                  <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-[#FF9EC9] text-[#4E1313]">
+                    <UploadCloud className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </span>
+                  <span>Phiên LIVE {activeSlot}</span>
+                </h2>
+                <p className="mt-1 text-xs sm:text-sm font-medium text-[#4E1313]/75 leading-snug">
+                  {showStep1Form
+                    ? 'Bước 1/2: Chọn TikTok hoặc Facebook, dán link phiên LIVE rồi bấm Lưu.'
+                    : isWaitingForProof
+                      ? 'Bước 2/2: Tải lên 02 ảnh minh chứng sau khi kết thúc LIVE.'
+                      : 'Phiên LIVE này đã hoàn tất cả 2 bước trong hôm nay.'}
+                </p>
+              </div>
+
+              <span className="lg:hidden inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-[#FFA928]/35 border border-[#4E1313]/12 px-2.5 text-[11px] font-black text-[#4E1313] tabular-nums">
                 {completedStepsToday}/{totalStepsPerDay} phần
               </span>
-              <span className="text-xs font-extrabold text-[#4E1313] truncate">
-                {isAllPartsDone ? 'Đã đủ chỉ tiêu hôm nay!' : `Còn ${totalStepsPerDay - completedStepsToday} bước hôm nay`}
-              </span>
-            </div>
-            <span className="shrink-0 text-[11px] font-black text-[#4E1313]/75 tabular-nums">
-              {progressPct}%
-            </span>
-          </div>
-
-          {/* Quick Session Slot Switcher Pills */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg sm:text-xl font-black text-[#4E1313] flex items-center gap-2">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#FF9EC9] text-[#4E1313]">
-                  <UploadCloud className="h-5 w-5" />
-                </span>
-                Phiên LIVE {activeSlot}
-              </h2>
-              <p className="mt-1 text-xs sm:text-sm font-medium text-[#4E1313]/70">
-                {showStep1Form
-                  ? 'Bước 1: Chọn nền tảng và dán link phiên LIVE của bạn.'
-                  : isWaitingForProof
-                    ? 'Bước 2: Phiên LIVE đã có link — hãy tải lên 02 ảnh minh chứng sau khi kết thúc LIVE.'
-                    : 'Phiên LIVE này đã hoàn tất cả 2 bước nộp bài trong hôm nay.'}
-              </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5 rounded-xl sm:rounded-full bg-[#FFF9F0] border-2 border-[#4E1313]/10 p-1 w-full sm:w-auto">
+            <div className="grid grid-cols-3 gap-1.5 rounded-xl sm:rounded-full bg-[#FFF9F0] border-2 border-[#4E1313]/10 p-1 w-full sm:w-auto sm:inline-grid">
               {Array.from({ length: maxPerDay }).map((_, idx) => {
                 const slotNum = idx + 1;
                 const s = slotMap.get(slotNum);
@@ -604,7 +612,7 @@ function SubmitPageContent() {
                     data-testid={`slot-tab-${slotNum}`}
                     onClick={() => setActiveSlot(slotNum)}
                     className={cn(
-                      'inline-flex min-h-[42px] items-center justify-center gap-1 rounded-lg sm:rounded-full px-2.5 sm:px-3 py-1.5 text-xs font-black transition-all whitespace-nowrap cursor-pointer active:scale-95',
+                      'inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg sm:rounded-full px-2.5 sm:px-3 py-1.5 text-xs font-black transition-all whitespace-nowrap cursor-pointer active:scale-95',
                       active
                         ? 'bg-[#4E1313] text-[#FFA928] shadow-xs'
                         : 'text-[#4E1313]/70 hover:text-[#4E1313]',
@@ -631,28 +639,28 @@ function SubmitPageContent() {
             </div>
           </div>
 
-          {/* Clear 2-Step Horizontal Stepper */}
-          <div className="grid grid-cols-2 gap-2.5">
+          {/* Slim, Calm 2-Step Indicator (Lightweight inline bar on Mobile, Full Stepper on sm+) */}
+          <div className="flex items-center gap-2 rounded-xl bg-[#FFF9F0] border border-[#4E1313]/10 px-3 py-2 sm:grid sm:grid-cols-2 sm:gap-2.5 sm:bg-transparent sm:border-0 sm:p-0">
             <div
               className={cn(
-                'flex items-center gap-2 sm:gap-2.5 rounded-2xl border-2 px-3 sm:px-3.5 py-2.5 transition-all',
+                'flex flex-1 items-center gap-2 sm:rounded-2xl sm:border-2 sm:px-3.5 sm:py-2.5 transition-all',
                 isStep1Done && !editingLink
-                  ? 'border-emerald-300 bg-emerald-50/80 text-emerald-900'
-                  : 'border-[#4E1313] bg-[#FFA928]/20 text-[#4E1313]',
+                  ? 'text-emerald-800 sm:border-emerald-300 sm:bg-emerald-50/80 sm:text-emerald-900'
+                  : 'text-[#4E1313] sm:border-[#4E1313] sm:bg-[#FFA928]/20',
               )}
             >
               <span
                 className={cn(
-                  'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black',
+                  'flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full text-[11px] sm:text-xs font-black',
                   isStep1Done && !editingLink
                     ? 'bg-emerald-600 text-white'
                     : 'bg-[#4E1313] text-[#FFA928]',
                 )}
               >
                 {isStep1Done && !editingLink ? (
-                  <Check className="h-4 w-4 stroke-[3]" />
+                  <Check className="h-3.5 w-3.5 stroke-[3]" />
                 ) : (
-                  'B1'
+                  '1'
                 )}
               </span>
               <div className="min-w-0">
@@ -665,30 +673,32 @@ function SubmitPageContent() {
               </div>
             </div>
 
+            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#4E1313]/35 sm:hidden" />
+
             <div
               className={cn(
-                'flex items-center gap-2 sm:gap-2.5 rounded-2xl border-2 px-3 sm:px-3.5 py-2.5 transition-all',
+                'flex flex-1 items-center gap-2 sm:rounded-2xl sm:border-2 sm:px-3.5 sm:py-2.5 transition-all',
                 isSlotCompleted
-                  ? 'border-emerald-300 bg-emerald-50/80 text-emerald-900'
+                  ? 'text-emerald-800 sm:border-emerald-300 sm:bg-emerald-50/80 sm:text-emerald-900'
                   : isWaitingForProof && !editingLink
-                    ? 'border-[#4E1313] bg-[#9CE2EB]/40 text-[#4E1313]'
-                    : 'border-[#4E1313]/12 bg-[#FFF9F0]/60 text-[#4E1313]/55',
+                    ? 'text-[#4E1313] sm:border-[#4E1313] sm:bg-[#9CE2EB]/40'
+                    : 'text-[#4E1313]/50 sm:border-[#4E1313]/12 sm:bg-[#FFF9F0]/60',
               )}
             >
               <span
                 className={cn(
-                  'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black',
+                  'flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full text-[11px] sm:text-xs font-black',
                   isSlotCompleted
                     ? 'bg-emerald-600 text-white'
                     : isWaitingForProof && !editingLink
                       ? 'bg-[#4E1313] text-[#FFA928]'
-                      : 'bg-[#4E1313]/15 text-[#4E1313]/60',
+                      : 'bg-[#4E1313]/12 text-[#4E1313]/60',
                 )}
               >
                 {isSlotCompleted ? (
-                  <Check className="h-4 w-4 stroke-[3]" />
+                  <Check className="h-3.5 w-3.5 stroke-[3]" />
                 ) : (
-                  'B2'
+                  '2'
                 )}
               </span>
               <div className="min-w-0">
@@ -797,10 +807,7 @@ function SubmitPageContent() {
                       inputMode="url"
                       autoComplete="url"
                       value={channelUrl}
-                      onChange={(e) => {
-                        setChannelUrl(e.target.value);
-                        if (channelError) setChannelError(null);
-                      }}
+                      onChange={(e) => handleChannelUrlChange(e.target.value)}
                       placeholder={
                         platform === Platform.TIKTOK
                           ? 'https://www.tiktok.com/@tenkenh/live'
@@ -1187,6 +1194,46 @@ function SubmitPageContent() {
       </Modal>
     </AppShell>
   );
+}
+
+function extractAndNormalizeLiveUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+
+  // Support TikTok/Facebook mobile share text that contains prose + URL
+  const explicitUrlMatch = trimmed.match(/https?:\/\/[^\s"'<>]+/i);
+  if (explicitUrlMatch?.[0]) {
+    return explicitUrlMatch[0].replace(/[.,;!?)]+$/, '');
+  }
+
+  // If user typed or pasted a domain without protocol (e.g. "tiktok.com/@abc/live" or "fb.watch/xyz")
+  const bareDomainMatch = trimmed.match(
+    /(?:www\.)?(?:tiktok\.com|vt\.tiktok\.com|vm\.tiktok\.com|m\.tiktok\.com|facebook\.com|m\.facebook\.com|fb\.watch|fb\.com)\/[^\s"'<>]*/i,
+  );
+  if (bareDomainMatch?.[0]) {
+    return `https://${bareDomainMatch[0].replace(/[.,;!?)]+$/, '')}`;
+  }
+
+  if (!/^https?:\/\//i.test(trimmed) && /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/|$)/i.test(trimmed)) {
+    return `https://${trimmed}`;
+  }
+
+  return trimmed;
+}
+
+function detectPlatformFromUrl(url: string): Platform | null {
+  const lower = url.toLowerCase();
+  if (
+    lower.includes('facebook.com') ||
+    lower.includes('fb.watch') ||
+    lower.includes('fb.com')
+  ) {
+    return Platform.FACEBOOK;
+  }
+  if (lower.includes('tiktok.com')) {
+    return Platform.TIKTOK;
+  }
+  return null;
 }
 
 export default function SubmitPage() {
