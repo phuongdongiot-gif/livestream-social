@@ -17,18 +17,24 @@ export function Providers({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 15_000,
+            staleTime: 60_000,
+            gcTime: 5 * 60_000,
             retry: (failureCount, error) => {
-              // Don't retry 4xx client errors or confirmed backend-offline states aggressively
-              if (error instanceof ApiError && error.statusCode >= 400 && error.statusCode < 500) {
+              // Don't retry 4xx client errors or confirmed backend-offline states
+              if (
+                error instanceof ApiError &&
+                error.statusCode >= 400 &&
+                error.statusCode < 500
+              ) {
                 return false;
               }
               if (isBackendUnreachableError(error)) {
-                return failureCount < 1;
+                return false;
               }
               return failureCount < 1;
             },
             refetchOnWindowFocus: false,
+            refetchOnReconnect: false,
           },
         },
       }),

@@ -122,7 +122,7 @@ export function AppShell({
                   <Link
                     key={item.href}
                     href={targetHref}
-                    prefetch
+                    prefetch={false}
                     onClick={() => handleNavClick(item.href, targetHref)}
                     className={cn(
                       'relative rounded-full px-4 py-2 text-xs font-extrabold transition-colors whitespace-nowrap active:scale-[0.97]',
@@ -150,7 +150,7 @@ export function AppShell({
               {user?.role === UserRole.ADMIN && (
                 <Link
                   href="/admin"
-                  prefetch
+                  prefetch={false}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[#FF9EC9]/45 px-3.5 py-2 text-xs font-extrabold text-[#4E1313] hover:bg-[#FF9EC9]/70 transition-colors active:scale-95"
                 >
                   <ShieldCheck className="h-3.5 w-3.5" />
@@ -241,7 +241,7 @@ export function AppShell({
                 <Link
                   key={item.href}
                   href={targetHref}
-                  prefetch
+                  prefetch={false}
                   onClick={() => handleNavClick(item.href, targetHref)}
                   className={cn(
                     'relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-extrabold transition-colors active:scale-95',

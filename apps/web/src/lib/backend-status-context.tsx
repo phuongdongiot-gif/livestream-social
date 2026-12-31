@@ -29,7 +29,9 @@ import type {
 
 export type { BackendConnectionState, BackendStatusContextValue };
 
-const AUTO_RETRY_INTERVAL_SEC = 15;
+const AUTO_RETRY_INTERVAL_SEC = 30;
+const MAX_AUTO_RETRIES = 4;
+const RECOVERY_INVALIDATE_COOLDOWN_MS = 15_000;
 
 const BackendStatusContext = createContext<
   BackendStatusContextValue | undefined
@@ -41,7 +43,9 @@ export function BackendStatusProvider({
   children: React.ReactNode;
 }) {
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<BackendConnectionState>('checking');
+  // Start optimistic ('online') so we don't fire an extra /api/health Serverless Function
+  // on every page load. Real API/GraphQL requests emit offline/online transitions automatically.
+  const [status, setStatus] = useState<BackendConnectionState>('online');
   const [isChecking, setIsChecking] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
   const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
@@ -50,7 +54,9 @@ export function BackendStatusProvider({
   const [isUnconfiguredVercel, setIsUnconfiguredVercel] = useState(false);
   const [nextRetryInSec, setNextRetryInSec] = useState(AUTO_RETRY_INTERVAL_SEC);
 
-  const prevStatusRef = useRef<BackendConnectionState>('checking');
+  const prevStatusRef = useRef<BackendConnectionState>('online');
+  const autoRetryCountRef = useRef(0);
+  const lastRecoveryAtRef = useRef(0);
 
   const syncRuntimeMeta = useCallback(() => {
     setActiveApiUrl(getEffectiveApiBaseUrl());
@@ -67,9 +73,15 @@ export function BackendStatusProvider({
       if (next === 'online') {
         setLastError(null);
         setNextRetryInSec(AUTO_RETRY_INTERVAL_SEC);
+        autoRetryCountRef.current = 0;
+
         if (prev === 'offline') {
-          toast.success('Đã kết nối lại máy chủ Backend thành công!');
-          void queryClient.invalidateQueries();
+          const now = Date.now();
+          if (now - lastRecoveryAtRef.current >= RECOVERY_INVALIDATE_COOLDOWN_MS) {
+            lastRecoveryAtRef.current = now;
+            toast.success('Đã kết nối lại máy chủ Backend thành công!');
+            void queryClient.invalidateQueries();
+          }
         }
       } else if (next === 'offline') {
         if (reason) {
@@ -97,11 +109,9 @@ export function BackendStatusProvider({
     return res;
   }, [handleTransition, syncRuntimeMeta]);
 
-  // Initial silent health probe on client mount
   useEffect(() => {
     syncRuntimeMeta();
-    void retryNow();
-  }, [retryNow, syncRuntimeMeta]);
+  }, [syncRuntimeMeta]);
 
   // Listen to real REST / GraphQL request status events
   useEffect(() => {
@@ -121,13 +131,17 @@ export function BackendStatusProvider({
       window.removeEventListener(BACKEND_STATUS_EVENT, onStatusEvent);
   }, [handleTransition, syncRuntimeMeta]);
 
-  // Auto-retry countdown whenever offline
+  // Bounded auto-retry while offline (max 4 retries every 30s so idle tabs never burn Vercel quota)
   useEffect(() => {
     if (status !== 'offline') return;
 
     const timer = window.setInterval(() => {
+      if (autoRetryCountRef.current >= MAX_AUTO_RETRIES) {
+        return;
+      }
       setNextRetryInSec((prev) => {
         if (prev <= 1) {
+          autoRetryCountRef.current += 1;
           void retryNow();
           return AUTO_RETRY_INTERVAL_SEC;
         }

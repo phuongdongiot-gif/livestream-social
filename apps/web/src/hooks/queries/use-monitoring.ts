@@ -17,7 +17,7 @@ export function useAdminMonitoringOverviewQuery(days = 14) {
   return useQuery({
     queryKey: ['admin-monitoring-overview', days],
     queryFn: () => monitoringService.getOverview(days),
-    refetchInterval: 30_000,
+    staleTime: 60_000,
   });
 }
 

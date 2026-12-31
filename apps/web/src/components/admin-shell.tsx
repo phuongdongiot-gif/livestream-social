@@ -150,7 +150,7 @@ export function AdminShell({
                     <Link
                       key={item.href}
                       href={item.href}
-                      prefetch
+                      prefetch={false}
                       onClick={() => setPendingHref(item.href)}
                       className={cn(
                         'relative inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-bold transition-colors whitespace-nowrap active:scale-[0.97]',
@@ -241,7 +241,7 @@ export function AdminShell({
                   <Link
                     key={item.href}
                     href={item.href}
-                    prefetch
+                    prefetch={false}
                     onClick={() => setPendingHref(item.href)}
                     className={cn(
                       'relative flex min-h-[42px] items-center justify-center rounded-full px-1 text-[10px] sm:text-[11px] font-bold whitespace-nowrap transition-colors active:scale-95',
@@ -286,7 +286,7 @@ export function AdminShell({
                   <Link
                     key={item.href}
                     href={item.href}
-                    prefetch
+                    prefetch={false}
                     onClick={() => setPendingHref(item.href)}
                     title={item.label}
                     aria-label={item.label}
