@@ -112,64 +112,77 @@ Chỉ trả về JSON hợp lệ theo schema quy định.`;
         `[Task:GeminiVision] Calling model=${model} platform=${input.declaredPlatform} img1=${Math.round(optInLive.buffer.length / 1024)}KB img2=${Math.round(optSummary.buffer.length / 1024)}KB`,
       );
 
-      const response = await ai.models.generateContent({
-        model,
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                text: `Nền tảng người chơi khai báo: ${input.declaredPlatform}. Thời điểm hiện tại (UTC): ${(input.referenceTime ?? new Date()).toISOString()}. Hãy phân tích Ảnh 1 (đang LIVE) và Ảnh 2 (báo cáo tổng kết).`,
-              },
-              {
-                inlineData: {
-                  mimeType: optInLive.mimeType,
-                  data: optInLive.buffer.toString('base64'),
+      const abortController = new AbortController();
+      const timeoutMs = Number(process.env.GEMINI_TIMEOUT_MS || 45_000);
+      const timer = setTimeout(() => abortController.abort(), timeoutMs);
+
+      let response;
+      try {
+        response = await ai.models.generateContent({
+          model,
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text: `Nền tảng người chơi khai báo: ${input.declaredPlatform}. Thời điểm hiện tại (UTC): ${(input.referenceTime ?? new Date()).toISOString()}. Hãy phân tích Ảnh 1 (đang LIVE) và Ảnh 2 (báo cáo tổng kết).`,
                 },
-              },
-              {
-                inlineData: {
-                  mimeType: optSummary.mimeType,
-                  data: optSummary.buffer.toString('base64'),
+                {
+                  inlineData: {
+                    mimeType: optInLive.mimeType,
+                    data: optInLive.buffer.toString('base64'),
+                  },
                 },
-              },
-            ],
-          },
-        ],
-        config: {
-          systemInstruction,
-          temperature: 0.1,
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              platform_detected: {
-                type: Type.STRING,
-                enum: ['FACEBOOK', 'TIKTOK', 'UNKNOWN'],
-              },
-              duration_minutes: { type: Type.NUMBER },
-              views_count: { type: Type.NUMBER },
-              interactions_count: { type: Type.NUMBER },
-              live_ended_at_iso: { type: Type.STRING },
-              has_project_branding: { type: Type.BOOLEAN },
-              tampering_suspicion_score: { type: Type.NUMBER },
-              confidence_score: { type: Type.NUMBER },
-              notes: { type: Type.STRING },
+                {
+                  inlineData: {
+                    mimeType: optSummary.mimeType,
+                    data: optSummary.buffer.toString('base64'),
+                  },
+                },
+              ],
             },
-            required: [
-              'platform_detected',
-              'duration_minutes',
-              'views_count',
-              'interactions_count',
-              'live_ended_at_iso',
-              'has_project_branding',
-              'tampering_suspicion_score',
-              'confidence_score',
-              'notes',
-            ],
+          ],
+          config: {
+            abortSignal: abortController.signal,
+            systemInstruction,
+            temperature: 0.1,
+            thinkingConfig: {
+              thinkingBudget: 0,
+            },
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                platform_detected: {
+                  type: Type.STRING,
+                  enum: ['FACEBOOK', 'TIKTOK', 'UNKNOWN'],
+                },
+                duration_minutes: { type: Type.NUMBER },
+                views_count: { type: Type.NUMBER },
+                interactions_count: { type: Type.NUMBER },
+                live_ended_at_iso: { type: Type.STRING },
+                has_project_branding: { type: Type.BOOLEAN },
+                tampering_suspicion_score: { type: Type.NUMBER },
+                confidence_score: { type: Type.NUMBER },
+                notes: { type: Type.STRING },
+              },
+              required: [
+                'platform_detected',
+                'duration_minutes',
+                'views_count',
+                'interactions_count',
+                'live_ended_at_iso',
+                'has_project_branding',
+                'tampering_suspicion_score',
+                'confidence_score',
+                'notes',
+              ],
+            },
           },
-        },
-      });
+        });
+      } finally {
+        clearTimeout(timer);
+      }
 
       const rawText = response.text;
       if (!rawText) {
@@ -216,8 +229,14 @@ Chỉ trả về JSON hợp lệ theo schema quy định.`;
         userId: input.userId ?? null,
         platform: input.declaredPlatform,
       });
+      const isAborted =
+        error instanceof Error &&
+        (error.name === 'AbortError' ||
+          error.message.toLowerCase().includes('aborted'));
       throw new InternalServerErrorException(
-        'Không thể phân tích ảnh bằng AI Vision. Vui lòng thử lại.',
+        isAborted
+          ? 'Google Gemini AI phản hồi quá lâu (>45 giây). Vui lòng bấm thử lại.'
+          : 'Không thể phân tích ảnh bằng AI Vision. Vui lòng thử lại.',
       );
     }
   }

@@ -149,6 +149,8 @@ export const adminService = {
   async analyzeSubmissionWithAi(id: string): Promise<SubmissionDto> {
     const { data } = await httpClient.post<SubmissionDto>(
       `/api/admin/submissions/${encodeURIComponent(id)}/analyze-ai`,
+      undefined,
+      { timeout: 90_000 },
     );
     return data;
   },

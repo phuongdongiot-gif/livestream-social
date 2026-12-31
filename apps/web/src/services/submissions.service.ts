@@ -63,6 +63,7 @@ export const submissionsService = {
       `/api/submissions/${encodeURIComponent(payload.submissionId)}/proof`,
       formData,
       {
+        timeout: 90_000,
         headers: { 'Content-Type': 'multipart/form-data' },
         onUploadProgress: (evt) => {
           if (payload.onUploadProgress && evt.total && evt.total > 0) {
@@ -97,6 +98,7 @@ export const submissionsService = {
       '/api/submissions',
       formData,
       {
+        timeout: 90_000,
         headers: { 'Content-Type': 'multipart/form-data' },
         onUploadProgress: (evt) => {
           if (payload.onUploadProgress && evt.total && evt.total > 0) {
