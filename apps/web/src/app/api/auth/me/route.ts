@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   try {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const profile = await getUserProfile(user.id);
     return NextResponse.json(profile);
   } catch (err) {

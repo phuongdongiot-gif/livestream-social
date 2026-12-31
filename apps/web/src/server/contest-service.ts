@@ -343,9 +343,9 @@ export async function registerUser(input: {
   const now = new Date();
   const inserted = await pool.query(
     `
-    INSERT INTO "User" (id, phone, "fullName", "employeeCode", role, "passwordHash", "createdAt", "updatedAt")
-    VALUES ($1, $2, $3, $4, 'CONTESTANT', $5, $6, $6)
-    RETURNING id, phone, "fullName", "employeeCode", role, "createdAt"
+    INSERT INTO "User" (id, phone, "fullName", "employeeCode", role, "passwordHash", "tokenVersion", "createdAt", "updatedAt")
+    VALUES ($1, $2, $3, $4, 'CONTESTANT', $5, 0, $6, $6)
+    RETURNING id, phone, "fullName", "employeeCode", role, "tokenVersion", "createdAt"
     `,
     [id, phone, fullName, employeeCode, passwordHash, now],
   );
@@ -355,6 +355,7 @@ export async function registerUser(input: {
     sub: u.id,
     phone: u.phone,
     role: u.role as UserRole,
+    tv: Number(u.tokenVersion ?? 0),
   });
 
   return {
@@ -379,7 +380,7 @@ export async function loginUser(input: {
   const pool = getDbPool();
 
   const res = await pool.query(
-    `SELECT id, phone, "fullName", "employeeCode", role, "passwordHash", "createdAt" FROM "User" WHERE phone = $1 LIMIT 1`,
+    `SELECT id, phone, "fullName", "employeeCode", role, "passwordHash", "tokenVersion", "createdAt" FROM "User" WHERE phone = $1 LIMIT 1`,
     [phone],
   );
   if (res.rows.length === 0) {
@@ -396,6 +397,7 @@ export async function loginUser(input: {
     sub: u.id,
     phone: u.phone,
     role: u.role as UserRole,
+    tv: Number(u.tokenVersion ?? 0),
   });
 
   return {
@@ -441,14 +443,15 @@ export async function changeUserPassword(
   }
   const pool = getDbPool();
   const res = await pool.query(
-    `SELECT id, "passwordHash" FROM "User" WHERE id = $1 LIMIT 1`,
+    `SELECT id, phone, role, "passwordHash" FROM "User" WHERE id = $1 LIMIT 1`,
     [userId],
   );
   if (res.rows.length === 0) {
     throw new ServerHttpError(401, 'Không tìm thấy tài khoản');
   }
 
-  const ok = await verifyPassword(currentPassword, res.rows[0].passwordHash);
+  const u = res.rows[0];
+  const ok = await verifyPassword(currentPassword, u.passwordHash);
   if (!ok) {
     throw new ServerHttpError(400, 'Mật khẩu hiện tại không chính xác');
   }
@@ -457,12 +460,24 @@ export async function changeUserPassword(
   }
 
   const nextHash = await hashPassword(newPassword);
-  await pool.query(
-    `UPDATE "User" SET "passwordHash" = $1, "updatedAt" = $2 WHERE id = $3`,
+  const updated = await pool.query(
+    `UPDATE "User" SET "passwordHash" = $1, "tokenVersion" = "tokenVersion" + 1, "updatedAt" = $2 WHERE id = $3 RETURNING "tokenVersion"`,
     [nextHash, new Date(), userId],
   );
+  const nextTv = Number(updated.rows[0]?.tokenVersion ?? 1);
+  const freshToken = signAccessToken({
+    sub: u.id,
+    phone: u.phone,
+    role: u.role as UserRole,
+    tv: nextTv,
+  });
 
-  return { success: true, message: 'Đổi mật khẩu thành công!' };
+  return {
+    success: true,
+    message:
+      'Đổi mật khẩu thành công! Tất cả phiên đăng nhập cũ trên thiết bị khác đã được thu hồi.',
+    accessToken: freshToken,
+  };
 }
 
 // ============================
@@ -1300,7 +1315,7 @@ export async function resetUserPasswordByAdmin(
   const u = found.rows[0];
   const hash = await hashPassword(newPassword);
   await pool.query(
-    `UPDATE "User" SET "passwordHash" = $1, "updatedAt" = $2 WHERE id = $3`,
+    `UPDATE "User" SET "passwordHash" = $1, "tokenVersion" = "tokenVersion" + 1, "updatedAt" = $2 WHERE id = $3`,
     [hash, new Date(), u.id],
   );
 
@@ -1309,6 +1324,6 @@ export async function resetUserPasswordByAdmin(
     userId: u.id,
     phone: u.phone,
     fullName: u.fullName,
-    message: `Đã đặt lại mật khẩu cho ${u.fullName} (${u.phone}) thành công!`,
+    message: `Đã đặt lại mật khẩu và thu hồi toàn bộ phiên cũ cho ${u.fullName} (${u.phone})!`,
   };
 }

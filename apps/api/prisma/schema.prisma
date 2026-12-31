@@ -32,6 +32,7 @@ model User {
   employeeCode String?
   role         UserRole @default(CONTESTANT)
   passwordHash String
+  tokenVersion Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

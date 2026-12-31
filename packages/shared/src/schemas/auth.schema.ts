@@ -66,6 +66,7 @@ export interface AdminResetPasswordResultDto {
 export interface ChangePasswordResultDto {
   success: boolean;
   message: string;
+  accessToken?: string;
 }
 
 export interface AuthResponse {

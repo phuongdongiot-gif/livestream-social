@@ -39,11 +39,19 @@ export class PrismaUserRepository implements UserRepositoryPort {
     return this.toDomain(created);
   }
 
-  async updatePasswordHash(userId: string, passwordHash: string): Promise<void> {
-    await this.prisma.user.update({
+  async updatePasswordHash(
+    userId: string,
+    passwordHash: string,
+  ): Promise<number> {
+    const updated = await this.prisma.user.update({
       where: { id: userId },
-      data: { passwordHash },
+      data: {
+        passwordHash,
+        tokenVersion: { increment: 1 },
+      },
+      select: { tokenVersion: true },
     });
+    return updated.tokenVersion;
   }
 
   async listUsersWithStats(search?: string): Promise<AdminUserListItemDto[]> {
@@ -105,6 +113,7 @@ export class PrismaUserRepository implements UserRepositoryPort {
     employeeCode: string | null;
     role: PrismaUserRole;
     passwordHash: string;
+    tokenVersion: number;
     createdAt: Date;
     updatedAt: Date;
   }): DomainUserRecord {

@@ -36,6 +36,7 @@ export interface JwtUserPayload {
   sub: string;
   phone: string;
   role: UserRole;
+  tv?: number;
 }
 
 export interface RequestUser {

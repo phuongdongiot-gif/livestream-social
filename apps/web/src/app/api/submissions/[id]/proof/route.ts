@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { Platform } from 'shared';
 import { requireAuth, ServerHttpError, toErrorResponse } from '@/server/auth';
 import { submitProofForSession } from '@/server/contest-service';
+import { enforceRateLimit, RATE_LIMIT_RULES } from '@/server/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,7 +12,8 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = requireAuth(request);
+    await enforceRateLimit(request, RATE_LIMIT_RULES.SUBMISSION_WRITE);
+    const user = await requireAuth(request);
     const { id } = await context.params;
     const formData = await request.formData();
 

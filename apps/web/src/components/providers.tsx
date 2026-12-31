@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { Toaster } from 'sonner';
 import { BackendStatusBanner } from '@/components/backend-status-banner';
 import { PersistentShell } from '@/components/persistent-shell';
+import { SentryBrowserMonitor } from '@/components/sentry-monitor';
 import { AuthProvider } from '@/lib/auth-context';
 import { BackendStatusProvider } from '@/lib/backend-status-context';
 import { ApiError, isBackendUnreachableError } from '@/utils/error';
@@ -38,6 +39,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <BackendStatusProvider>
           <AuthProvider>
+            <SentryBrowserMonitor />
             <BackendStatusBanner />
             <PersistentShell>{children}</PersistentShell>
             <Toaster position="bottom-right" richColors closeButton />

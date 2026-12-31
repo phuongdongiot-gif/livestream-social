@@ -503,7 +503,7 @@ export class AdminService {
       userId: user.id,
       phone: user.phone,
       fullName: user.fullName,
-      message: `Đã đặt lại mật khẩu cho ${user.fullName} (${user.phone}) thành công!`,
+      message: `Đã đặt lại mật khẩu và thu hồi toàn bộ phiên cũ cho ${user.fullName} (${user.phone})!`,
     };
   }
 

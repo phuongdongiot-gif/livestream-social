@@ -780,7 +780,7 @@ describe('Livestream Contest API Integration (e2e)', () => {
         })
         .expect(400);
 
-      // 2. Valid self-service change password -> 200 & login with new password works
+      // 2. Valid self-service change password -> 200, old JWT immediately revoked (401), fresh token & new login work!
       const changeRes = await request(app.getHttpServer())
         .post('/api/auth/change-password')
         .set('Authorization', `Bearer ${userToken}`)
@@ -790,6 +790,20 @@ describe('Livestream Contest API Integration (e2e)', () => {
         })
         .expect(200);
       expect(changeRes.body.success).toBe(true);
+      expect(changeRes.body.accessToken).toBeTruthy();
+
+      // Old session JWT must be rejected immediately with 401!
+      await request(app.getHttpServer())
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${userToken}`)
+        .expect(401);
+
+      // Fresh JWT returned to current device works immediately!
+      const freshToken = changeRes.body.accessToken as string;
+      await request(app.getHttpServer())
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${freshToken}`)
+        .expect(200);
 
       await request(app.getHttpServer())
         .post('/api/auth/login')
@@ -799,16 +813,16 @@ describe('Livestream Contest API Integration (e2e)', () => {
       // 3. Contestant blocked from Admin user list & reset password -> 403
       await request(app.getHttpServer())
         .get('/api/admin/users')
-        .set('Authorization', `Bearer ${userToken}`)
+        .set('Authorization', `Bearer ${freshToken}`)
         .expect(403);
 
       await request(app.getHttpServer())
         .patch(`/api/admin/users/${userId}/reset-password`)
-        .set('Authorization', `Bearer ${userToken}`)
+        .set('Authorization', `Bearer ${freshToken}`)
         .send({ newPassword: 'Hacked@999' })
         .expect(403);
 
-      // 4. Admin lists users & resets password for contestant
+      // 4. Admin lists users & resets password -> revokes freshToken immediately (401)!
       const usersRes = await request(app.getHttpServer())
         .get(`/api/admin/users?search=${encodeURIComponent(pwdPhone)}`)
         .set('Authorization', `Bearer ${adminToken}`)
@@ -823,6 +837,12 @@ describe('Livestream Contest API Integration (e2e)', () => {
         .send({ newPassword: 'AdminReset@789' })
         .expect(200);
       expect(resetRes.body.success).toBe(true);
+
+      // Previously active token MUST be revoked immediately after Admin reset!
+      await request(app.getHttpServer())
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${freshToken}`)
+        .expect(401);
 
       await request(app.getHttpServer())
         .post('/api/auth/login')

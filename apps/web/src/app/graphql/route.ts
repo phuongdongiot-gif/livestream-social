@@ -12,6 +12,7 @@ import {
   requireAuth,
   ServerHttpError,
 } from '@/server/auth';
+import { enforceRateLimit, RATE_LIMIT_RULES } from '@/server/rate-limit';
 import {
   deleteSubmissions,
   getAdminOverview,
@@ -83,6 +84,7 @@ export async function POST(request: Request) {
 
     switch (op) {
       case 'Register': {
+        await enforceRateLimit(request, RATE_LIMIT_RULES.AUTH_REGISTER);
         const input = vars.input as {
           phone: string;
           fullName: string;
@@ -94,18 +96,20 @@ export async function POST(request: Request) {
       }
 
       case 'Login': {
+        await enforceRateLimit(request, RATE_LIMIT_RULES.AUTH_LOGIN);
         const input = vars.input as { phone: string; password: string };
         const result = await loginUser(input);
         return NextResponse.json({ data: { login: result } });
       }
 
       case 'Me': {
-        const user = requireAuth(request);
+        const user = await requireAuth(request);
         const profile = await getUserProfile(user.id);
         return NextResponse.json({ data: { me: profile } });
       }
 
       case 'Leaderboard': {
+        await enforceRateLimit(request, RATE_LIMIT_RULES.GRAPHQL_READ);
         const rawPeriod = String(vars.period || 'all');
         const period: LeaderboardPeriod =
           rawPeriod === 'day' || rawPeriod === 'week' || rawPeriod === 'all'
@@ -133,7 +137,7 @@ export async function POST(request: Request) {
       }
 
       case 'MySubmissions': {
-        const user = requireAuth(request);
+        const user = await requireAuth(request);
         const status =
           typeof vars.status === 'string'
             ? (vars.status as SubmissionStatus)
@@ -143,7 +147,8 @@ export async function POST(request: Request) {
       }
 
       case 'RegisterLiveLink': {
-        const user = requireAuth(request);
+        await enforceRateLimit(request, RATE_LIMIT_RULES.SUBMISSION_WRITE);
+        const user = await requireAuth(request);
         const input = vars.input as {
           platform: Platform;
           channelUrl: string;
@@ -154,13 +159,13 @@ export async function POST(request: Request) {
       }
 
       case 'AdminOverview': {
-        requireAdmin(request);
+        await requireAdmin(request);
         const overview = await getAdminOverview();
         return NextResponse.json({ data: { adminOverview: overview } });
       }
 
       case 'AdminSubmissions': {
-        requireAdmin(request);
+        await requireAdmin(request);
         const filter = (vars.filter || {}) as {
           status?: SubmissionStatus;
           platform?: Platform;
@@ -175,14 +180,14 @@ export async function POST(request: Request) {
       }
 
       case 'AdminSubmission': {
-        requireAdmin(request);
+        await requireAdmin(request);
         const id = String(vars.id || '');
         const result = await getAdminSubmissionById(id);
         return NextResponse.json({ data: { adminSubmission: result } });
       }
 
       case 'ReviewSubmission': {
-        const admin = requireAdmin(request);
+        const admin = await requireAdmin(request);
         const id = String(vars.id || '');
         const input = vars.input as AdminReviewInput;
         const result = await reviewSubmission(id, admin.id, input);
@@ -190,20 +195,20 @@ export async function POST(request: Request) {
       }
 
       case 'ContestConfig': {
-        requireAdmin(request);
+        await requireAdmin(request);
         const cfg = await getOrCreateConfig();
         return NextResponse.json({ data: { contestConfig: cfg } });
       }
 
       case 'UpdateContestConfig': {
-        requireAdmin(request);
+        await requireAdmin(request);
         const input = vars.input as ContestConfigInput;
         const cfg = await updateConfig(input);
         return NextResponse.json({ data: { updateContestConfig: cfg } });
       }
 
       case 'DeleteSubmissions': {
-        requireAdmin(request);
+        await requireAdmin(request);
         const ids = Array.isArray(vars.ids) ? (vars.ids as string[]) : [];
         const result = await deleteSubmissions(ids);
         return NextResponse.json({ data: { deleteSubmissions: result } });

@@ -14,6 +14,7 @@ export interface JwtPayload {
   sub: string;
   phone: string;
   role: UserRole;
+  tv?: number;
 }
 
 @Injectable()
@@ -36,6 +37,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!user) {
       throw new UnauthorizedException(
         'Tài khoản không tồn tại hoặc đã bị vô hiệu hóa',
+      );
+    }
+
+    const tokenVersion = typeof payload.tv === 'number' ? payload.tv : 0;
+    if (tokenVersion !== user.tokenVersion) {
+      throw new UnauthorizedException(
+        'Phiên đăng nhập đã bị thu hồi do mật khẩu vừa được thay đổi. Vui lòng đăng nhập lại.',
       );
     }
 

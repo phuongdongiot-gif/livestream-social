@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   try {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const { searchParams } = new URL(request.url);
     const rawStatus = searchParams.get('status') as SubmissionStatus | null;
     const result = await getMySubmissions(user.id, rawStatus);

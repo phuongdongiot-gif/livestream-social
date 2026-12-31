@@ -31,6 +31,7 @@ import { Input, Label } from '@/components/ui/input';
 import { useAuth } from '@/lib/auth-context';
 import { cn } from '@/lib/utils';
 import { changePasswordFormSchema } from '@/schemas';
+import { setStoredToken } from '@/services/http-client';
 import { authService } from '@/services/auth.service';
 import { ApiError } from '@/utils/error';
 
@@ -69,6 +70,9 @@ export default function AccountPage() {
         currentPassword: parsed.data.currentPassword,
         newPassword: parsed.data.newPassword,
       });
+      if (res.accessToken) {
+        setStoredToken(res.accessToken);
+      }
       toast.success(res.message || 'Đổi mật khẩu thành công!');
       setCurrentPassword('');
       setNewPassword('');

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { captureBrowserException } from '@/lib/sentry';
 import type {
   BackendHealthCheckResult,
   BackendStatusEventDetail,
@@ -224,6 +225,12 @@ httpClient.interceptors.response.use(
 
     if (isBackendUnreachableError(normalized) || isUnconfiguredVercel404) {
       emitBackendStatusEvent(false, normalized.message);
+    } else if (normalized.statusCode >= 500) {
+      captureBrowserException(normalized, {
+        endpoint: url,
+        method: error?.config?.method,
+        statusCode: normalized.statusCode,
+      });
     } else if (normalized.statusCode >= 200 && normalized.statusCode < 500) {
       // Backend responded with a valid application-level HTTP code (400/401/403/404/409)
       emitBackendStatusEvent(true);

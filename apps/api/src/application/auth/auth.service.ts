@@ -126,11 +126,22 @@ export class AuthService {
     }
 
     const nextHash = await bcrypt.hash(dto.newPassword, 10);
-    await this.userRepository.updatePasswordHash(user.id, nextHash);
+    const nextTokenVersion = await this.userRepository.updatePasswordHash(
+      user.id,
+      nextHash,
+    );
+    const freshToken = this.jwtService.sign({
+      sub: user.id,
+      phone: user.phone,
+      role: user.role,
+      tv: nextTokenVersion,
+    });
 
     return {
       success: true,
-      message: 'Đổi mật khẩu thành công!',
+      message:
+        'Đổi mật khẩu thành công! Tất cả phiên đăng nhập cũ trên thiết bị khác đã được thu hồi.',
+      accessToken: freshToken,
     };
   }
 
@@ -139,6 +150,7 @@ export class AuthService {
       sub: user.id,
       phone: user.phone,
       role: user.role,
+      tv: user.tokenVersion,
     };
 
     const accessToken = this.jwtService.sign(payload);

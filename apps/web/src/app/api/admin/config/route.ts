@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   try {
-    requireAdmin(request);
+    await requireAdmin(request);
     const config = await getOrCreateConfig();
     return NextResponse.json(config);
   } catch (err) {
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    requireAdmin(request);
+    await requireAdmin(request);
     const body = (await request.json()) as ContestConfigInput;
     const updated = await updateConfig(body);
     return NextResponse.json(updated);

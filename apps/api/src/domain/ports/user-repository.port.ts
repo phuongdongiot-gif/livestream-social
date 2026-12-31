@@ -9,6 +9,7 @@ export interface DomainUserRecord {
   employeeCode: string | null;
   role: UserRole;
   passwordHash: string;
+  tokenVersion: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -25,6 +26,6 @@ export interface UserRepositoryPort {
   findByPhone(phone: string): Promise<DomainUserRecord | null>;
   findById(id: string): Promise<DomainUserRecord | null>;
   create(input: CreateUserRepoInput): Promise<DomainUserRecord>;
-  updatePasswordHash(userId: string, passwordHash: string): Promise<void>;
+  updatePasswordHash(userId: string, passwordHash: string): Promise<number>;
   listUsersWithStats(search?: string): Promise<AdminUserListItemDto[]>;
 }
