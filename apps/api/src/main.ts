@@ -116,9 +116,29 @@ async function bootstrap() {
 
   const port = Number(process.env.PORT || 4000);
   await app.listen(port);
-  console.log(`API running on http://localhost:${port}/api`);
-  console.log(`GraphQL running on http://localhost:${port}/graphql`);
-  console.log(`Swagger docs at http://localhost:${port}/api/docs`);
+  const storageDriver = (process.env.STORAGE_DRIVER || 'local').toUpperCase();
+  const aiMode =
+    process.env.MOCK_AI === 'true'
+      ? 'MOCK_AI'
+      : `GEMINI LIVE (${process.env.GEMINI_MODEL || 'gemini-3-flash-preview'})`;
+  const cacheMode =
+    process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+      ? 'Upstash Redis REST'
+      : 'Local/In-Memory';
+
+  console.log('');
+  console.log('==============================================================');
+  console.log(` API running on     : http://localhost:${port}/api`);
+  console.log(` GraphQL running on : http://localhost:${port}/graphql`);
+  console.log(` Swagger docs at    : http://localhost:${port}/api/docs`);
+  console.log(` Storage Driver     : ${storageDriver}`);
+  console.log(` AI Vision Engine   : ${aiMode}`);
+  console.log(` Cache Layer        : ${cacheMode}`);
+  console.log(
+    ` CMD Live Logging   : ${process.env.CMD_LOG_ENABLED === 'false' ? 'DISABLED' : 'ENABLED (HTTP, GraphQL, Tasks, Events)'}`,
+  );
+  console.log('==============================================================');
+  console.log('');
 }
 
 if (require.main === module) {

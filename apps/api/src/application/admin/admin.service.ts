@@ -161,7 +161,14 @@ export class AdminService {
 
   async verifySubmissionLink(id: string): Promise<LinkVerificationResultDto> {
     const record = await this.getSubmissionById(id);
-    return this.linkVerifier.verifyLiveLink(record.channelUrl, record.platform);
+    const result = await this.linkVerifier.verifyLiveLink(
+      record.channelUrl,
+      record.platform,
+    );
+    this.logger.log(
+      `[Task:VerifyLink] submission=${id} platform=${record.platform} reachable=${result.isReachable} matchesPlatform=${result.matchesDeclaredPlatform} http=${result.httpStatus ?? '-'}`,
+    );
+    return result;
   }
 
   async analyzeSubmissionWithAi(
@@ -215,7 +222,7 @@ export class AdminService {
       ? new Date(existing.liveEndedAt ?? existing.submittedAt)
       : parsedEnd;
 
-    return this.submissionRepo.updateAiAnalysisWithAudit({
+    const updated = await this.submissionRepo.updateAiAnalysisWithAudit({
       submissionId: existing.id,
       adminId,
       currentStatus: existing.status,
@@ -229,6 +236,10 @@ export class AdminService {
       liveEndedAt,
       note: `Admin chạy AI Vision đọc số liệu riêng lẻ: ${Math.round(aiData.duration_minutes)}p • ${Math.round(aiData.views_count)} views • ${Math.round(aiData.interactions_count)} tương tác`,
     });
+    this.logger.log(
+      `[Task:AdminAiAnalyze] submission=${existing.id} by admin=${adminId} -> dur=${Math.round(aiData.duration_minutes)}m views=${Math.round(aiData.views_count)} inter=${Math.round(aiData.interactions_count)}`,
+    );
+    return updated;
   }
 
   private extractStorageKey(url: string): string | null {
@@ -453,15 +464,23 @@ export class AdminService {
       lines.push(row.map((c) => this.escapeCsvCell(c)).join(','));
     });
 
+    this.logger.log(
+      `[Task:ExportCSV] Generated CSV for ${records.length} submissions`,
+    );
     return '\uFEFF' + lines.join('\r\n');
   }
 
   async exportSubmissionsXlsx(
     query: AdminSubmissionsQueryDto,
   ): Promise<Buffer> {
+    const startedAt = Date.now();
     const criteria = this.toFilterCriteria(query);
     const records = await this.submissionRepo.findAllMatching(criteria);
-    return this.excelExportService.buildWorkbookBuffer(records);
+    const buffer = await this.excelExportService.buildWorkbookBuffer(records);
+    this.logger.log(
+      `[Task:ExportXLSX] Generated Excel workbook rows=${records.length} size=${Math.round(buffer.length / 1024)}KB (${Date.now() - startedAt}ms)`,
+    );
+    return buffer;
   }
 
   private formatVnDateTime(iso: string): string {
@@ -497,6 +516,9 @@ export class AdminService {
 
     const nextHash = await bcrypt.hash(dto.newPassword, 10);
     await this.userRepo.updatePasswordHash(user.id, nextHash);
+    this.logger.log(
+      `[Task:AdminResetPassword] Reset password & revoked sessions for phone=${user.phone} name="${user.fullName}"`,
+    );
 
     return {
       success: true,

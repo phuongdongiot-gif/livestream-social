@@ -64,6 +64,30 @@ export class HttpExceptionFilter implements ExceptionFilter {
       timestamp: new Date().toISOString(),
     };
 
+    // Log guard/pipe/404 rejections (401/403/404/429/400) that occur before interceptors run
+    if (
+      process.env.CMD_LOG_ENABLED !== 'false' &&
+      (process.env.NODE_ENV !== 'test' || process.env.CMD_LOG_ENABLED === 'true') &&
+      statusCode >= 400
+    ) {
+      const msgText = Array.isArray(message) ? message.join('; ') : message;
+      const ip =
+        (typeof request.headers['x-forwarded-for'] === 'string'
+          ? request.headers['x-forwarded-for'].split(',')[0].trim()
+          : null) ||
+        request.ip ||
+        '-';
+      if (statusCode >= 500) {
+        this.logger.error(
+          `✖ ${request.method} ${request.url} ${statusCode} • ip=${ip} • ${msgText}`,
+        );
+      } else {
+        this.logger.warn(
+          `⚠ ${request.method} ${request.url} ${statusCode} • ip=${ip} • ${msgText}`,
+        );
+      }
+    }
+
     response.status(statusCode).json(body);
   }
 }

@@ -38,6 +38,9 @@ export class AiVisionService implements AiVisionPort {
         );
       }
       const mockResult = this.generateMockResponse(input);
+      this.logger.log(
+        `[Task:AI-Mock] scenario=${input.mockScenario || 'valid'} platform=${input.declaredPlatform} dur=${mockResult.duration_minutes}m views=${mockResult.views_count} (${Date.now() - startedAt}ms)`,
+      );
       await this.monitoringService?.recordAiUsage({
         model: 'mock-ai',
         isMock: true,
@@ -104,6 +107,10 @@ Chỉ trả về JSON hợp lệ theo schema quy định.`;
         this.optimizeForVision(input.inLiveBuffer, input.inLiveMimeType),
         this.optimizeForVision(input.summaryBuffer, input.summaryMimeType),
       ]);
+
+      this.logger.log(
+        `[Task:GeminiVision] Calling model=${model} platform=${input.declaredPlatform} img1=${Math.round(optInLive.buffer.length / 1024)}KB img2=${Math.round(optSummary.buffer.length / 1024)}KB`,
+      );
 
       const response = await ai.models.generateContent({
         model,
@@ -178,6 +185,11 @@ Chỉ trả về JSON hợp lệ theo schema quy định.`;
       const totalTokens =
         usage?.totalTokenCount ?? promptTokens + completionTokens;
 
+      const latencyMs = Date.now() - startedAt;
+      this.logger.log(
+        `[Task:GeminiVision] Done (${latencyMs}ms) tokens=${totalTokens}(in:${promptTokens}/out:${completionTokens}) dur=${Math.round(validated.duration_minutes)}m views=${Math.round(validated.views_count)} inter=${Math.round(validated.interactions_count)} conf=${Math.round(validated.confidence_score * 100)}% tamper=${Math.round(validated.tampering_suspicion_score * 100)}% brand=${validated.has_project_branding}`,
+      );
+
       await this.monitoringService?.recordAiUsage({
         model,
         isMock: false,
@@ -185,7 +197,7 @@ Chỉ trả về JSON hợp lệ theo schema quy định.`;
         promptTokens,
         completionTokens,
         totalTokens,
-        latencyMs: Date.now() - startedAt,
+        latencyMs,
         userId: input.userId ?? null,
         platform: input.declaredPlatform,
       });

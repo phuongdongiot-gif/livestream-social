@@ -3,6 +3,7 @@ import {
   ConflictException,
   Inject,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -34,6 +35,8 @@ import {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     @Inject(USER_REPOSITORY_PORT)
     private readonly userRepository: UserRepositoryPort,
@@ -47,6 +50,9 @@ export class AuthService {
     const existing = await this.userRepository.findByPhone(normalizedPhone);
 
     if (existing) {
+      this.logger.warn(
+        `[Task:Register] Rejected duplicate phone=${normalizedPhone}`,
+      );
       throw new ConflictException('Số điện thoại này đã được đăng ký');
     }
 
@@ -59,6 +65,10 @@ export class AuthService {
       passwordHash,
     });
 
+    this.logger.log(
+      `[Task:Register] Created contestant id=${user.id} phone=${user.phone} name="${user.fullName}"`,
+    );
+
     this.eventBus.publish(
       DOMAIN_EVENTS.USER_REGISTERED,
       new UserRegisteredEvent(user.id, user.phone, user.fullName),
@@ -68,9 +78,13 @@ export class AuthService {
   }
 
   async login(dto: LoginDto): Promise<AuthResponse> {
-    const user = await this.userRepository.findByPhone(dto.phone.trim());
+    const normalizedPhone = dto.phone.trim();
+    const user = await this.userRepository.findByPhone(normalizedPhone);
 
     if (!user) {
+      this.logger.warn(
+        `[Task:Login] Failed — account not found phone=${normalizedPhone}`,
+      );
       throw new UnauthorizedException('Số điện thoại hoặc mật khẩu không đúng');
     }
 
@@ -79,8 +93,15 @@ export class AuthService {
       user.passwordHash,
     );
     if (!isPasswordValid) {
+      this.logger.warn(
+        `[Task:Login] Failed — invalid password phone=${normalizedPhone}`,
+      );
       throw new UnauthorizedException('Số điện thoại hoặc mật khẩu không đúng');
     }
+
+    this.logger.log(
+      `[Task:Login] Authenticated user="${user.fullName}" phone=${user.phone} role=${user.role}`,
+    );
 
     return this.buildAuthResponse(user);
   }
@@ -129,6 +150,9 @@ export class AuthService {
     const nextTokenVersion = await this.userRepository.updatePasswordHash(
       user.id,
       nextHash,
+    );
+    this.logger.log(
+      `[Task:ChangePassword] Updated password & revoked old sessions for phone=${user.phone} (tokenVersion=${nextTokenVersion})`,
     );
     const freshToken = this.jwtService.sign({
       sub: user.id,

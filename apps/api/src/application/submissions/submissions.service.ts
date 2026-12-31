@@ -143,6 +143,9 @@ export class SubmissionsService {
             platform: cmd.platform,
             channelUrl: trimmedUrl,
           });
+          this.logger.log(
+            `[Task:RegisterLink] Updated link for submission=${updated.id} slot=${cmd.sessionSlot} platform=${cmd.platform} user=${cmd.userId}`,
+          );
           return {
             ...updated,
             todayCount: validCompletedCount,
@@ -181,6 +184,9 @@ export class SubmissionsService {
     });
 
     await this.cache?.invalidateAdminOverview();
+    this.logger.log(
+      `[Task:RegisterLink] Created Step-1 submission=${created.id} slot=${targetSlot ?? activeSessions.length + 1} platform=${cmd.platform} user=${cmd.userId}`,
+    );
 
     return {
       ...created,
@@ -400,6 +406,11 @@ export class SubmissionsService {
     const inLiveFile = params.inLiveImage!;
     const summaryFile = params.summaryImage!;
     const submittedAt = new Date();
+    const pipelineStart = Date.now();
+
+    this.logger.log(
+      `[Task:ProofPipeline] Start user=${params.userId} platform=${params.platform} inLive=${Math.round(inLiveFile.size / 1024)}KB summary=${Math.round(summaryFile.size / 1024)}KB`,
+    );
 
     const [sanitizedInLive, sanitizedSummary] = await Promise.all([
       this.imageHash.validateAndSanitizeImage(inLiveFile.buffer),
@@ -437,8 +448,12 @@ export class SubmissionsService {
       params.excludeSubmissionId,
     );
     const dupCheck = this.imageHash.findDuplicate(summaryPhash, existingHashes);
+    this.logger.log(
+      `[Task:pHash] hash=${summaryPhash} compared=${existingHashes.length} dup=${dupCheck.isDuplicate}${dupCheck.distance !== null ? ` dist=${dupCheck.distance}` : ''}`,
+    );
 
     const folder = `submissions/${params.userId}`;
+    const uploadStart = Date.now();
     const [inLiveUploaded, summaryUploaded] = await Promise.all([
       this.storage.upload({
         buffer: sanitizedInLive.buffer,
@@ -453,6 +468,9 @@ export class SubmissionsService {
         folder,
       }),
     ]);
+    this.logger.log(
+      `[Task:Storage] Uploaded 2 proof images (${Date.now() - uploadStart}ms) folder=${folder}`,
+    );
 
     const vnRange = getVietnamDayRange(submittedAt);
     const validSessionsTodayCount =
@@ -591,6 +609,10 @@ export class SubmissionsService {
         manualReviewAll: config.manualReviewAll,
       },
     });
+
+    this.logger.log(
+      `[Task:RuleEngine] Done (${Date.now() - pipelineStart}ms) status=${evaluation.status} rule=${evaluation.ruleTriggered} dur=${Math.round(aiData.duration_minutes)}m views=${Math.round(aiData.views_count)} inter=${Math.round(aiData.interactions_count)}`,
+    );
 
     return {
       submittedAt,

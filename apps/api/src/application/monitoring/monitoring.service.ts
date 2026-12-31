@@ -259,6 +259,9 @@ export class MonitoringService {
     });
 
     await this.cache?.invalidateContestConfig();
+    this.logger.log(
+      `[Task:AiLimits] Updated aiPaused=${updated.aiPaused} dailyCalls=${updated.aiDailyCallLimit} dailyTokens=${updated.aiDailyTokenLimit} monthlyUsd=$${updated.aiMonthlyCostLimitUsd}`,
+    );
 
     return this.getAiQuotaGuardStatus(updated);
   }
@@ -565,6 +568,9 @@ export class MonitoringService {
         this.prisma.apiRequestLog.deleteMany(),
         this.prisma.aiUsageLog.deleteMany(),
       ]);
+      this.logger.log(
+        `[Task:PruneLogs] Cleared ALL logs (api=${apiDel.count}, ai=${aiDel.count})`,
+      );
       return { deletedApiLogs: apiDel.count, deletedAiLogs: aiDel.count };
     }
 
@@ -578,6 +584,9 @@ export class MonitoringService {
       }),
     ]);
 
+    this.logger.log(
+      `[Task:PruneLogs] Pruned logs older than ${safeDays}d (api=${apiDel.count}, ai=${aiDel.count})`,
+    );
     return { deletedApiLogs: apiDel.count, deletedAiLogs: aiDel.count };
   }
 
@@ -585,6 +594,9 @@ export class MonitoringService {
    * Live end-to-end connection test across PostgreSQL, Redis, Storage, and Gemini AI API.
    */
   async testConnections(): Promise<ConnectionDiagnosticsDto> {
+    this.logger.log(
+      '[Task:Diagnostics] Starting live connection check (DB, Redis, Storage, Gemini)...',
+    );
     const [dbCheck, redisCheck, storageCheck, geminiCheck] = await Promise.all([
       this.checkDatabaseConnection(),
       this.checkRedisConnection(),
@@ -601,9 +613,18 @@ export class MonitoringService {
 
     const hasError = checks.some((c) => c.status === 'ERROR');
     const hasWarn = checks.some((c) => c.status === 'WARN');
+    const overallStatus = hasError
+      ? 'ERROR'
+      : hasWarn
+        ? 'DEGRADED'
+        : 'HEALTHY';
+
+    this.logger.log(
+      `[Task:Diagnostics] Result=${overallStatus} | DB=${dbCheck.status}(${dbCheck.latencyMs}ms) Redis=${redisCheck.status}(${redisCheck.latencyMs}ms) Storage=${storageCheck.status}(${storageCheck.latencyMs}ms) Gemini=${geminiCheck.status}(${geminiCheck.latencyMs}ms)`,
+    );
 
     return {
-      overallStatus: hasError ? 'ERROR' : hasWarn ? 'DEGRADED' : 'HEALTHY',
+      overallStatus,
       checkedAt: new Date().toISOString(),
       checks,
     };

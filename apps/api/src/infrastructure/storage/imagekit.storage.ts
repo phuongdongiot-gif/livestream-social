@@ -89,6 +89,7 @@ export class ImageKitStorage implements StorageService {
   }
 
   async upload(file: UploadFileInput): Promise<UploadedFileResult> {
+    const startedAt = Date.now();
     const ext =
       MIME_TO_EXT[file.mimeType] || path.extname(file.originalName) || '.jpg';
     const fileName = `${Date.now()}-${crypto.randomUUID()}${ext}`;
@@ -125,6 +126,10 @@ export class ImageKitStorage implements StorageService {
     if (!data.fileId || !data.url) {
       throw new Error('ImageKit không trả về fileId hoặc url hợp lệ.');
     }
+
+    this.logger.log(
+      `[Task:ImageKit] Uploaded ${fullFolder}/${fileName} (${Math.round(file.buffer.length / 1024)}KB, ${Date.now() - startedAt}ms)`,
+    );
 
     return {
       key: data.fileId,

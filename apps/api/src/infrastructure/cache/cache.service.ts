@@ -138,6 +138,9 @@ export class CacheService {
       }
     }
     await this.del(...keys);
+    this.logger.log(
+      `[Task:Cache] Invalidated Leaderboard cache (${keys.length} keys • ${this.isUpstashEnabled() ? 'Upstash+L1' : 'L1'})`,
+    );
   }
 
   /**
@@ -154,6 +157,9 @@ export class CacheService {
       `admin:overview:${todayKey}`,
       `admin:overview:${yesterdayKey}`,
     );
+    this.logger.log(
+      `[Task:Cache] Invalidated Admin Overview cache (${this.isUpstashEnabled() ? 'Upstash+L1' : 'L1'})`,
+    );
   }
 
   /**
@@ -161,6 +167,9 @@ export class CacheService {
    */
   async invalidateContestConfig(): Promise<void> {
     await this.del('config:default');
+    this.logger.log(
+      `[Task:Cache] Invalidated ContestConfig cache (${this.isUpstashEnabled() ? 'Upstash+L1' : 'L1'})`,
+    );
   }
 
   async ping(): Promise<CachePingResult> {
