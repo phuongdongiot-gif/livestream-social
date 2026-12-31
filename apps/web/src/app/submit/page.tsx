@@ -728,9 +728,9 @@ function SubmitPageContent() {
                     <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-2xl bg-[#4E1313] text-[#FFF9F0]">
                       <PlatformIcon platform={Platform.TIKTOK} className="h-4 w-4 sm:h-5 sm:w-5" />
                     </div>
-                    <div className="min-w-0 pr-4">
-                      <p className="text-xs sm:text-sm font-black text-[#4E1313] truncate">
-                        TikTok Live
+                    <div className="min-w-0 sm:pr-5">
+                      <p className="text-[13px] sm:text-sm font-black text-[#4E1313] whitespace-nowrap">
+                        TikTok<span className="hidden sm:inline"> Live</span>
                       </p>
                       <p className="text-[10px] sm:text-[11px] font-semibold text-[#4E1313]/70 truncate">
                         TikTok Studio
@@ -741,7 +741,7 @@ function SubmitPageContent() {
                         initial={{ scale: 0.5, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         transition={{ type: 'spring', stiffness: 560, damping: 28 }}
-                        className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full bg-[#4E1313] text-[#FFA928]"
+                        className="absolute right-2 top-2 sm:right-3 sm:top-1/2 sm:-translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full bg-[#4E1313] text-[#FFA928]"
                       >
                         <Check className="h-3 w-3 stroke-[3]" />
                       </motion.span>
@@ -762,9 +762,9 @@ function SubmitPageContent() {
                     <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-2xl bg-sky-600 text-white">
                       <PlatformIcon platform={Platform.FACEBOOK} className="h-4 w-4 sm:h-5 sm:w-5" />
                     </div>
-                    <div className="min-w-0 pr-4">
-                      <p className="text-xs sm:text-sm font-black text-[#4E1313] truncate">
-                        Facebook Live
+                    <div className="min-w-0 sm:pr-5">
+                      <p className="text-[13px] sm:text-sm font-black text-[#4E1313] whitespace-nowrap">
+                        Facebook<span className="hidden sm:inline"> Live</span>
                       </p>
                       <p className="text-[10px] sm:text-[11px] font-semibold text-[#4E1313]/70 truncate">
                         Page / Cá nhân
@@ -775,7 +775,7 @@ function SubmitPageContent() {
                         initial={{ scale: 0.5, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         transition={{ type: 'spring', stiffness: 560, damping: 28 }}
-                        className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full bg-[#4E1313] text-[#FFA928]"
+                        className="absolute right-2 top-2 sm:right-3 sm:top-1/2 sm:-translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full bg-[#4E1313] text-[#FFA928]"
                       >
                         <Check className="h-3 w-3 stroke-[3]" />
                       </motion.span>
