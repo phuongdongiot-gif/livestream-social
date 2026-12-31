@@ -46,6 +46,7 @@ describe('Livestream Contest API Integration (e2e)', () => {
 
   beforeAll(async () => {
     process.env.MOCK_AI = 'true';
+    process.env.STORAGE_DRIVER = 'local';
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -886,6 +887,109 @@ describe('Livestream Contest API Integration (e2e)', () => {
       ]);
     } finally {
       await prisma.user.deleteMany({ where: { id: userId } });
+    }
+  });
+
+  it('Admin User Management CRUD: create, filter by role, update + revoke session, self-guardrails, delete', async () => {
+    const managedPhone = `097${String(Date.now()).slice(-7)}`;
+    let createdId = '';
+    try {
+      // 1. Contestant cannot create users -> 403
+      await request(app.getHttpServer())
+        .post('/api/admin/users')
+        .set('Authorization', `Bearer ${contestantToken}`)
+        .send({
+          phone: managedPhone,
+          fullName: 'Unauthorized Create',
+          role: 'CONTESTANT',
+          password: 'Password@123',
+        })
+        .expect(403);
+
+      // 2. Admin creates new contestant
+      const createRes = await request(app.getHttpServer())
+        .post('/api/admin/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          phone: managedPhone,
+          fullName: 'Nhân sự Sales Mới',
+          employeeCode: 'SALES-88',
+          role: 'CONTESTANT',
+          password: 'Password@123',
+        })
+        .expect(201);
+      createdId = createRes.body.id;
+      expect(createRes.body.role).toBe('CONTESTANT');
+      expect(createRes.body.employeeCode).toBe('SALES-88');
+
+      // Duplicate phone rejected with 409
+      await request(app.getHttpServer())
+        .post('/api/admin/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          phone: managedPhone,
+          fullName: 'Duplicate Phone',
+          role: 'CONTESTANT',
+          password: 'Password@123',
+        })
+        .expect(409);
+
+      // 3. New user logs in -> gets valid JWT
+      const loginRes = await request(app.getHttpServer())
+        .post('/api/auth/login')
+        .send({ phone: managedPhone, password: 'Password@123' })
+        .expect(200);
+      const userJwt = loginRes.body.accessToken as string;
+
+      // 4. Filter by role=CONTESTANT finds user
+      const filteredRes = await request(app.getHttpServer())
+        .get(`/api/admin/users?role=CONTESTANT&search=${managedPhone}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(filteredRes.body).toHaveLength(1);
+      expect(filteredRes.body[0].id).toBe(createdId);
+
+      // 5. Admin updates name + promotes role to ADMIN -> revokes old userJwt!
+      const updateRes = await request(app.getHttpServer())
+        .patch(`/api/admin/users/${createdId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          phone: managedPhone,
+          fullName: 'Trưởng nhóm Sales',
+          employeeCode: 'LEAD-01',
+          role: 'ADMIN',
+        })
+        .expect(200);
+      expect(updateRes.body.fullName).toBe('Trưởng nhóm Sales');
+      expect(updateRes.body.role).toBe('ADMIN');
+
+      // Old JWT must be rejected immediately because role changed
+      await request(app.getHttpServer())
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${userJwt}`)
+        .expect(401);
+
+      // 6. Admin self-delete guardrail -> 400
+      const adminMe = await request(app.getHttpServer())
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      await request(app.getHttpServer())
+        .delete(`/api/admin/users/${adminMe.body.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(400);
+
+      // 7. Admin deletes created user cleanly -> 200
+      const deleteRes = await request(app.getHttpServer())
+        .delete(`/api/admin/users/${createdId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(deleteRes.body.success).toBe(true);
+      createdId = '';
+    } finally {
+      if (createdId) {
+        await prisma.user.deleteMany({ where: { id: createdId } });
+      }
     }
   });
 });
