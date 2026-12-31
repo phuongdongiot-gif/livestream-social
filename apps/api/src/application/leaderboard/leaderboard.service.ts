@@ -1,5 +1,6 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
+  DEFAULT_REWARD_PER_SESSION_VND,
   LeaderboardEntryDto,
   LeaderboardPeriod,
   LeaderboardSortBy,
@@ -14,6 +15,7 @@ import {
   getVietnamDayRange,
   getVietnamWeekStartUtc,
 } from '../../domain/timezone.util';
+import { ContestConfigService } from '../config/contest-config.service';
 import { LeaderboardCacheService } from './leaderboard-cache.service';
 
 export type { LeaderboardPeriod };
@@ -24,6 +26,7 @@ export class LeaderboardService {
     @Inject(SUBMISSION_REPOSITORY_PORT)
     private readonly submissionRepo: SubmissionRepositoryPort,
     private readonly cache: LeaderboardCacheService,
+    @Optional() private readonly configService?: ContestConfigService,
   ) {}
 
   async getLeaderboard(
@@ -89,6 +92,10 @@ export class LeaderboardService {
         }
       }
 
+      const config = await this.configService?.getOrCreateDefault();
+      const rewardPerSessionVnd =
+        config?.rewardPerSessionVnd ?? DEFAULT_REWARD_PER_SESSION_VND;
+
       ranked = Array.from(map.values())
         .map((entry) => ({
           ...entry,
@@ -96,6 +103,7 @@ export class LeaderboardService {
             entry.totalViews +
             entry.totalInteractions * 5 +
             entry.approvedSessions * 500,
+          estimatedRewardVnd: entry.approvedSessions * rewardPerSessionVnd,
           rank: 0,
         }))
         .sort((a, b) => {

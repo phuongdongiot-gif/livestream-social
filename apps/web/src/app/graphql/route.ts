@@ -21,6 +21,7 @@ import {
   getLeaderboard,
   getMySubmissions,
   getOrCreateConfig,
+  getPublicContestConfig,
   getUserProfile,
   loginUser,
   registerLiveLink,
@@ -42,6 +43,7 @@ function detectOperation(query: string, explicitName?: string): string {
   if (explicitName) return explicitName;
   const match = /\b(?:query|mutation)\s+([A-Za-z0-9_]+)/.exec(query);
   if (match?.[1]) return match[1];
+  if (query.includes('publicContestConfig')) return 'PublicContestConfig';
   if (query.includes('leaderboard')) return 'Leaderboard';
   if (query.includes('mySubmissions')) return 'MySubmissions';
   if (query.includes('registerLiveLink')) return 'RegisterLiveLink';
@@ -106,6 +108,12 @@ export async function POST(request: Request) {
         const user = await requireAuth(request);
         const profile = await getUserProfile(user.id);
         return NextResponse.json({ data: { me: profile } });
+      }
+
+      case 'PublicContestConfig': {
+        await enforceRateLimit(request, RATE_LIMIT_RULES.GRAPHQL_READ);
+        const cfg = await getPublicContestConfig();
+        return NextResponse.json({ data: { publicContestConfig: cfg } });
       }
 
       case 'Leaderboard': {

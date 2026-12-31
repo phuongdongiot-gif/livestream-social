@@ -1,6 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import ExcelJS from 'exceljs';
-import { SubmissionDto, SubmissionStatus } from 'shared';
+import {
+  DEFAULT_CONTEST_NAME,
+  DEFAULT_DURATION_AWARD_VND,
+  DEFAULT_REWARD_PER_SESSION_VND,
+  DEFAULT_TOTAL_PRIZE_POOL_VND,
+  SubmissionDto,
+  SubmissionStatus,
+} from 'shared';
+
+export interface ExcelExportContestOptions {
+  contestName?: string;
+  rewardPerSessionVnd?: number;
+  totalPrizePoolVnd?: number;
+  durationAwardVnd?: number;
+}
 
 const STATUS_LABELS: Record<string, string> = {
   [SubmissionStatus.LINK_SUBMITTED]: 'Đã nộp link (chờ ảnh)',
@@ -31,15 +45,28 @@ const HEADER_BORDER: Partial<ExcelJS.Borders> = {
 
 @Injectable()
 export class SubmissionsExcelExportService {
-  async buildWorkbookBuffer(records: SubmissionDto[]): Promise<Buffer> {
+  async buildWorkbookBuffer(
+    records: SubmissionDto[],
+    options?: ExcelExportContestOptions,
+  ): Promise<Buffer> {
+    const resolved: Required<ExcelExportContestOptions> = {
+      contestName: options?.contestName || DEFAULT_CONTEST_NAME,
+      rewardPerSessionVnd:
+        options?.rewardPerSessionVnd ?? DEFAULT_REWARD_PER_SESSION_VND,
+      totalPrizePoolVnd:
+        options?.totalPrizePoolVnd ?? DEFAULT_TOTAL_PRIZE_POOL_VND,
+      durationAwardVnd:
+        options?.durationAwardVnd ?? DEFAULT_DURATION_AWARD_VND,
+    };
+
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = 'Hệ thống Cuộc thi Livestream';
+    workbook.creator = resolved.contestName;
     workbook.created = new Date();
     workbook.modified = new Date();
 
-    this.buildSubmissionsSheet(workbook, records);
-    this.buildLeaderboardSheet(workbook, records);
-    this.buildAwardsSheet(workbook, records);
+    this.buildSubmissionsSheet(workbook, records, resolved);
+    this.buildLeaderboardSheet(workbook, records, resolved);
+    this.buildAwardsSheet(workbook, records, resolved);
 
     const arrayBuffer = await workbook.xlsx.writeBuffer();
     return Buffer.from(arrayBuffer);
@@ -48,6 +75,7 @@ export class SubmissionsExcelExportService {
   private buildSubmissionsSheet(
     workbook: ExcelJS.Workbook,
     records: SubmissionDto[],
+    options: Required<ExcelExportContestOptions>,
   ): void {
     const sheet = workbook.addWorksheet('Danh sách bài nộp', {
       views: [{ state: 'frozen', ySplit: 7, showGridLines: true }],
@@ -81,12 +109,16 @@ export class SubmissionsExcelExportService {
       (sum, r) => sum + this.computeScore(r),
       0,
     );
+    const totalDisbursedVnd = approvedCount * options.rewardPerSessionVnd;
+    const remainingPoolVnd = Math.max(
+      0,
+      options.totalPrizePoolVnd - totalDisbursedVnd,
+    );
 
     // 1. Title Banner (Row 1)
-    sheet.mergeCells('A1:R1');
+    sheet.mergeCells('A1:S1');
     const titleCell = sheet.getCell('A1');
-    titleCell.value =
-      'BÁO CÁO TỔNG HỢP BÀI NỘP CUỘC THI LIVESTREAM FACEBOOK & TIKTOK';
+    titleCell.value = `BÁO CÁO TỔNG HỢP BÀI NỘP — ${options.contestName.toUpperCase()}`;
     titleCell.font = {
       name: 'Arial',
       size: 14,
@@ -106,9 +138,9 @@ export class SubmissionsExcelExportService {
     sheet.getRow(1).height = 36;
 
     // 2. Metadata Subtitle (Row 2)
-    sheet.mergeCells('A2:R2');
+    sheet.mergeCells('A2:S2');
     const metaCell = sheet.getCell('A2');
-    metaCell.value = `Ngày xuất: ${this.formatVnDateTime(new Date().toISOString())} (UTC+7)   •   Tổng bản ghi: ${totalCount}   •   Hợp lệ: ${approvedCount} (${approvalRate}%)   •   Chờ duyệt: ${needsReviewCount}   •   Từ chối: ${rejectedCount}`;
+    metaCell.value = `Ngày xuất: ${this.formatVnDateTime(new Date().toISOString())} (UTC+7)   •   Định mức: ${options.rewardPerSessionVnd.toLocaleString('vi-VN')}đ/phiên   •   Tổng bản ghi: ${totalCount}   •   Hợp lệ: ${approvedCount} (${approvalRate}%)   •   Chờ duyệt: ${needsReviewCount}   •   Từ chối: ${rejectedCount}`;
     metaCell.font = {
       name: 'Arial',
       size: 9.5,
@@ -175,6 +207,24 @@ export class SubmissionsExcelExportService {
         bg: 'FFFFE5B4',
         fg: 'FF4E1313',
       },
+      {
+        rangeLabel: 'M4:O4',
+        rangeValue: 'M5:O5',
+        label: `GIẢI NGÂN (${options.rewardPerSessionVnd.toLocaleString('vi-VN')}đ/PHIÊN)`,
+        value: totalDisbursedVnd,
+        numFmt: '#,##0 "₫"',
+        bg: 'FFDCFCE7',
+        fg: 'FF14532D',
+      },
+      {
+        rangeLabel: 'P4:S4',
+        rangeValue: 'P5:S5',
+        label: `QUỸ CÒN LẠI / ${options.totalPrizePoolVnd.toLocaleString('vi-VN')}đ`,
+        value: remainingPoolVnd,
+        numFmt: '#,##0 "₫"',
+        bg: 'FFFEF3C7',
+        fg: 'FF78350F',
+      },
     ];
 
     sheet.getRow(4).height = 18;
@@ -231,6 +281,7 @@ export class SubmissionsExcelExportService {
       { header: 'Lượt xem', width: 14 },
       { header: 'Tương tác', width: 14 },
       { header: 'Điểm quy đổi', width: 16 },
+      { header: 'Thưởng phiên (VNĐ)', width: 18 },
       { header: 'Độ tin cậy AI', width: 14 },
       { header: 'Nghi ngờ sửa ảnh', width: 17 },
       { header: 'Content / #Hashtag dự án', width: 22 },
@@ -269,7 +320,7 @@ export class SubmissionsExcelExportService {
       cell.border = HEADER_BORDER;
     });
 
-    sheet.autoFilter = 'A7:R7';
+    sheet.autoFilter = 'A7:S7';
 
     // 5. Data Rows (starting Row 8)
     const startRow = 8;
@@ -286,6 +337,10 @@ export class SubmissionsExcelExportService {
       };
 
       const score = this.computeScore(r);
+      const rewardVnd =
+        r.status === SubmissionStatus.APPROVED
+          ? options.rewardPerSessionVnd
+          : 0;
       const safeUrl = this.getSafeHttpUrl(r.channelUrl);
 
       const values: Array<ExcelJS.CellValue> = [
@@ -301,6 +356,7 @@ export class SubmissionsExcelExportService {
         r.viewsCount,
         r.interactionsCount,
         score,
+        rewardVnd,
         r.aiConfidence,
         r.tamperingScore,
         r.hasProjectBranding ? 'Có' : 'Không',
@@ -394,12 +450,23 @@ export class SubmissionsExcelExportService {
         color: { argb: score > 0 ? 'FF111318' : 'FF94A3B8' },
       };
 
+      // Reward (VND) column
+      const rewardCell = row.getCell(11);
+      rewardCell.numFmt = '#,##0 "₫"';
+      rewardCell.alignment = { vertical: 'middle', horizontal: 'right' };
+      rewardCell.font = {
+        name: 'Arial',
+        size: 9.5,
+        bold: rewardVnd > 0,
+        color: { argb: rewardVnd > 0 ? 'FF15803D' : 'FF94A3B8' },
+      };
+
       // AI Confidence & Tampering %
-      const confCell = row.getCell(11);
+      const confCell = row.getCell(12);
       confCell.numFmt = '0%';
       confCell.alignment = { vertical: 'middle', horizontal: 'center' };
 
-      const tampCell = row.getCell(12);
+      const tampCell = row.getCell(13);
       tampCell.numFmt = '0%';
       tampCell.alignment = { vertical: 'middle', horizontal: 'center' };
       if (r.tamperingScore > 0.6) {
@@ -412,7 +479,7 @@ export class SubmissionsExcelExportService {
       }
 
       // Project Branding
-      const brandCell = row.getCell(13);
+      const brandCell = row.getCell(14);
       brandCell.alignment = { vertical: 'middle', horizontal: 'center' };
       brandCell.font = {
         name: 'Arial',
@@ -422,7 +489,7 @@ export class SubmissionsExcelExportService {
       };
 
       // Status pastel badge
-      const statusCell = row.getCell(14);
+      const statusCell = row.getCell(15);
       statusCell.alignment = { vertical: 'middle', horizontal: 'center' };
       if (r.status === SubmissionStatus.APPROVED) {
         statusCell.fill = {
@@ -462,13 +529,13 @@ export class SubmissionsExcelExportService {
         };
       }
 
-      row.getCell(15).alignment = {
+      row.getCell(16).alignment = {
         vertical: 'middle',
         horizontal: 'left',
         wrapText: true,
       };
-      row.getCell(16).alignment = { vertical: 'middle', horizontal: 'center' };
       row.getCell(17).alignment = { vertical: 'middle', horizontal: 'center' };
+      row.getCell(18).alignment = { vertical: 'middle', horizontal: 'center' };
     });
 
     // 6. Totals Row with live Excel =SUM() formulas
@@ -478,7 +545,7 @@ export class SubmissionsExcelExportService {
     totalRow.height = 28;
     sheet.mergeCells(`A${totalRowNum}:F${totalRowNum}`);
 
-    for (let colIdx = 1; colIdx <= 18; colIdx++) {
+    for (let colIdx = 1; colIdx <= 19; colIdx++) {
       const c = totalRow.getCell(colIdx);
       c.fill = {
         type: 'pattern',
@@ -506,16 +573,17 @@ export class SubmissionsExcelExportService {
     };
 
     if (records.length > 0) {
-      const sumCols: Array<[number, string]> = [
-        [7, 'G'],
-        [8, 'H'],
-        [9, 'I'],
-        [10, 'J'],
+      const sumCols: Array<[number, string, string]> = [
+        [7, 'G', '#,##0'],
+        [8, 'H', '#,##0'],
+        [9, 'I', '#,##0'],
+        [10, 'J', '#,##0'],
+        [11, 'K', '#,##0 "₫"'],
       ];
-      for (const [colIdx, letter] of sumCols) {
+      for (const [colIdx, letter, fmt] of sumCols) {
         const cell = totalRow.getCell(colIdx);
         cell.value = { formula: `SUM(${letter}${startRow}:${letter}${endRow})` };
-        cell.numFmt = '#,##0';
+        cell.numFmt = fmt;
         cell.alignment = { vertical: 'middle', horizontal: 'right' };
       }
     }
@@ -524,6 +592,7 @@ export class SubmissionsExcelExportService {
   private buildLeaderboardSheet(
     workbook: ExcelJS.Workbook,
     records: SubmissionDto[],
+    options: Required<ExcelExportContestOptions>,
   ): void {
     const sheet = workbook.addWorksheet('Bảng xếp hạng', {
       views: [{ state: 'frozen', ySplit: 4, showGridLines: true }],
@@ -575,9 +644,9 @@ export class SubmissionsExcelExportService {
       (a, b) => b.score - a.score || b.views - a.views,
     );
 
-    sheet.mergeCells('A1:I1');
+    sheet.mergeCells('A1:J1');
     const title = sheet.getCell('A1');
-    title.value = 'BẢNG XẾP HẠNG THÍ SINH (CHỈ TÍNH PHIÊN HỢP LỆ)';
+    title.value = `BẢNG XẾP HẠNG & ĐỐI SOÁT TIỀN THƯỞNG (${options.rewardPerSessionVnd.toLocaleString('vi-VN')}đ/PHIÊN HỢP LỆ)`;
     title.font = {
       name: 'Arial',
       size: 13,
@@ -592,10 +661,9 @@ export class SubmissionsExcelExportService {
     title.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
     sheet.getRow(1).height = 34;
 
-    sheet.mergeCells('A2:I2');
+    sheet.mergeCells('A2:J2');
     const sub = sheet.getCell('A2');
-    sub.value =
-      'Công thức tính điểm: Tổng lượt xem + (Tổng tương tác × 5) + (Số phiên hợp lệ × 500)';
+    sub.value = `Thưởng phiên = Số phiên hợp lệ × ${options.rewardPerSessionVnd.toLocaleString('vi-VN')}đ   •   Điểm quy đổi = Lượt xem + (Tương tác × 5) + (Phiên × 500)`;
     sub.font = {
       name: 'Arial',
       size: 9.5,
@@ -621,6 +689,7 @@ export class SubmissionsExcelExportService {
       { header: 'Tổng lượt xem', width: 16 },
       { header: 'Tổng tương tác', width: 16 },
       { header: 'Tổng điểm quy đổi', width: 20 },
+      { header: 'Tổng thưởng phiên (VNĐ)', width: 22 },
     ];
 
     cols.forEach((c, i) => {
@@ -647,7 +716,7 @@ export class SubmissionsExcelExportService {
       cell.border = HEADER_BORDER;
     });
 
-    sheet.autoFilter = 'A4:I4';
+    sheet.autoFilter = 'A4:J4';
 
     const medalFills = ['FFFFE5B4', 'FFFDE2EB', 'FFC8E7FC'];
     const startRow = 5;
@@ -672,6 +741,7 @@ export class SubmissionsExcelExportService {
         entry.views,
         entry.interactions,
         entry.score,
+        entry.sessions * options.rewardPerSessionVnd,
       ];
 
       vals.forEach((v, ci) => {
@@ -680,8 +750,8 @@ export class SubmissionsExcelExportService {
         cell.font = {
           name: 'Arial',
           size: 9.5,
-          bold: isTop3 || ci === 0 || ci === 1 || ci === 8,
-          color: { argb: 'FF111318' },
+          bold: isTop3 || ci === 0 || ci === 1 || ci === 8 || ci === 9,
+          color: { argb: ci === 9 ? 'FF15803D' : 'FF111318' },
         };
         cell.fill = {
           type: 'pattern',
@@ -695,7 +765,8 @@ export class SubmissionsExcelExportService {
             ci === 1 ? 'left' : ci >= 4 ? 'right' : 'center',
         };
         if (ci === 2) cell.numFmt = '@';
-        if (ci >= 4) cell.numFmt = '#,##0';
+        if (ci >= 4 && ci <= 8) cell.numFmt = '#,##0';
+        if (ci === 9) cell.numFmt = '#,##0 "₫"';
       });
     });
 
@@ -706,7 +777,7 @@ export class SubmissionsExcelExportService {
       totalRow.height = 28;
       sheet.mergeCells(`A${totalRowNum}:D${totalRowNum}`);
 
-      for (let i = 1; i <= 9; i++) {
+      for (let i = 1; i <= 10; i++) {
         const cell = totalRow.getCell(i);
         cell.fill = {
           type: 'pattern',
@@ -730,17 +801,18 @@ export class SubmissionsExcelExportService {
       totalRow.getCell(1).value = `TỔNG CỘNG (${ranking.length} thí sinh)`;
       totalRow.getCell(1).alignment = { vertical: 'middle', horizontal: 'right' };
 
-      const sumCols: Array<[number, string]> = [
-        [5, 'E'],
-        [6, 'F'],
-        [7, 'G'],
-        [8, 'H'],
-        [9, 'I'],
+      const sumCols: Array<[number, string, string]> = [
+        [5, 'E', '#,##0'],
+        [6, 'F', '#,##0'],
+        [7, 'G', '#,##0'],
+        [8, 'H', '#,##0'],
+        [9, 'I', '#,##0'],
+        [10, 'J', '#,##0 "₫"'],
       ];
-      for (const [colIdx, letter] of sumCols) {
+      for (const [colIdx, letter, fmt] of sumCols) {
         const cell = totalRow.getCell(colIdx);
         cell.value = { formula: `SUM(${letter}${startRow}:${letter}${endRow})` };
-        cell.numFmt = '#,##0';
+        cell.numFmt = fmt;
         cell.alignment = { vertical: 'middle', horizontal: 'right' };
       }
     }
@@ -749,6 +821,7 @@ export class SubmissionsExcelExportService {
   private buildAwardsSheet(
     workbook: ExcelJS.Workbook,
     records: SubmissionDto[],
+    options: Required<ExcelExportContestOptions>,
   ): void {
     const sheet = workbook.addWorksheet('Giải Thời lượng & Số lượng', {
       views: [{ showGridLines: true }],
@@ -983,7 +1056,7 @@ export class SubmissionsExcelExportService {
 
     const nextStart = renderAwardTable(
       3,
-      '1. GIẢI THỜI LƯỢNG LIVE — Xếp hạng theo tổng giờ LIVE hợp lệ cao nhất',
+      `1. GIẢI THỜI LƯỢNG LIVE (${options.durationAwardVnd.toLocaleString('vi-VN')}đ) — Xếp hạng theo tổng giờ LIVE hợp lệ cao nhất`,
       'FFD9F7C6',
       'FF166534',
       [

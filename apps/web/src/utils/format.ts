@@ -30,3 +30,23 @@ export function formatFileSize(bytes: number): string {
   }
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
+
+export function formatVnd(amount: number): string {
+  return `${new Intl.NumberFormat('vi-VN').format(Math.round(amount))}đ`;
+}
+
+export function formatCompactVnd(amount: number): string {
+  if (amount >= 1_000_000_000) {
+    const val = amount / 1_000_000_000;
+    return `${Number.isInteger(val) ? val : val.toFixed(1).replace('.', ',')} tỷ`;
+  }
+  if (amount >= 1_000_000) {
+    const val = amount / 1_000_000;
+    return `${Number.isInteger(val) ? val : val.toFixed(1).replace('.', ',')} triệu`;
+  }
+  if (amount >= 1_000) {
+    const val = amount / 1_000;
+    return `${Number.isInteger(val) ? val : val.toFixed(0)}k`;
+  }
+  return formatVnd(amount);
+}

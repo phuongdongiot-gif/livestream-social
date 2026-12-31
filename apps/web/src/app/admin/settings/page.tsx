@@ -1,15 +1,25 @@
 'use client';
 
 import {
+  Banknote,
+  CalendarClock,
   Loader2,
   Plus,
   Save,
   Settings,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
-import { contestConfigSchema } from 'shared';
+import {
+  contestConfigSchema,
+  DEFAULT_CONTEST_NAME,
+  DEFAULT_DURATION_AWARD_VND,
+  DEFAULT_PROJECT_NAME,
+  DEFAULT_REWARD_PER_SESSION_VND,
+  DEFAULT_TOTAL_PRIZE_POOL_VND,
+} from 'shared';
 import { toast } from 'sonner';
 import { AdminShell } from '@/components/admin-shell';
 import { AdminUsersManager } from '@/components/features/admin-users-manager';
@@ -29,27 +39,99 @@ import {
   useUpdateContestConfigMutation,
 } from '@/hooks/queries/use-admin';
 import { ApiError } from '@/utils/error';
+import { formatVnd } from '@/utils/format';
+
+function isoToVnLocalInput(iso?: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(d);
+  const g = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+  return `${g('year')}-${g('month')}-${g('day')}T${g('hour')}:${g('minute')}`;
+}
+
+function vnLocalInputToIso(localVal: string): string | null {
+  const trimmed = localVal.trim();
+  if (!trimmed) return null;
+  const d = new Date(`${trimmed}:00+07:00`);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
 
 export default function AdminSettingsPage() {
   const [activeTab, setActiveTab] = useState<'rules' | 'users'>('rules');
   const { data: config, isLoading } = useContestConfigQuery();
   const updateMutation = useUpdateContestConfigMutation();
 
+  const [contestName, setContestName] = useState(DEFAULT_CONTEST_NAME);
+  const [projectName, setProjectName] = useState(DEFAULT_PROJECT_NAME);
   const [maxSessionsPerDay, setMaxSessionsPerDay] = useState(3);
   const [minDurationMinutes, setMinDurationMinutes] = useState(90);
   const [submitWindowHours, setSubmitWindowHours] = useState(24);
   const [projectKeywords, setProjectKeywords] = useState<string[]>([]);
   const [manualReviewAll, setManualReviewAll] = useState(true);
+  const [rewardPerSessionVnd, setRewardPerSessionVnd] = useState(
+    DEFAULT_REWARD_PER_SESSION_VND,
+  );
+  const [totalPrizePoolVnd, setTotalPrizePoolVnd] = useState(
+    DEFAULT_TOTAL_PRIZE_POOL_VND,
+  );
+  const [durationAwardVnd, setDurationAwardVnd] = useState(
+    DEFAULT_DURATION_AWARD_VND,
+  );
+  const [contestStartLocal, setContestStartLocal] = useState('');
+  const [contestEndLocal, setContestEndLocal] = useState('');
+  const [enforceContestWindow, setEnforceContestWindow] = useState(false);
   const [newKeyword, setNewKeyword] = useState('');
 
   useEffect(() => {
     if (!config) return;
+    setContestName(config.contestName || DEFAULT_CONTEST_NAME);
+    setProjectName(config.projectName || DEFAULT_PROJECT_NAME);
     setMaxSessionsPerDay(config.maxSessionsPerDay);
     setMinDurationMinutes(config.minDurationMinutes);
     setSubmitWindowHours(config.submitWindowHours);
     setProjectKeywords(config.projectKeywords);
     setManualReviewAll(config.manualReviewAll ?? true);
+    setRewardPerSessionVnd(
+      config.rewardPerSessionVnd ?? DEFAULT_REWARD_PER_SESSION_VND,
+    );
+    setTotalPrizePoolVnd(
+      config.totalPrizePoolVnd ?? DEFAULT_TOTAL_PRIZE_POOL_VND,
+    );
+    setDurationAwardVnd(
+      config.durationAwardVnd ?? DEFAULT_DURATION_AWARD_VND,
+    );
+    setContestStartLocal(isoToVnLocalInput(config.contestStartAt));
+    setContestEndLocal(isoToVnLocalInput(config.contestEndAt));
+    setEnforceContestWindow(Boolean(config.enforceContestWindow));
   }, [config]);
+
+  const handleQuickSetOneWeek = () => {
+    const now = new Date();
+    const startParts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(now);
+    const g = (t: string) => startParts.find((p) => p.type === t)?.value ?? '';
+    const startKey = `${g('year')}-${g('month')}-${g('day')}`;
+    const startDate = new Date(`${startKey}T00:00:00+07:00`);
+    const endDate = new Date(
+      startDate.getTime() + 7 * 24 * 60 * 60 * 1000 - 60_000,
+    );
+    setContestStartLocal(isoToVnLocalInput(startDate.toISOString()));
+    setContestEndLocal(isoToVnLocalInput(endDate.toISOString()));
+    toast.info('Đã điền lịch thi 07 ngày từ hôm nay (hãy bấm Lưu để áp dụng).');
+  };
 
   const addKeyword = () => {
     const trimmed = newKeyword.trim();
@@ -68,12 +150,27 @@ export default function AdminSettingsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const contestStartAt = vnLocalInputToIso(contestStartLocal);
+    const contestEndAt = vnLocalInputToIso(contestEndLocal);
+    if (contestStartAt && contestEndAt && contestEndAt <= contestStartAt) {
+      toast.error('Thời gian kết thúc cuộc thi phải sau thời gian bắt đầu.');
+      return;
+    }
+
     const parsed = contestConfigSchema.safeParse({
+      contestName,
+      projectName,
       maxSessionsPerDay,
       minDurationMinutes,
       submitWindowHours,
       projectKeywords,
       manualReviewAll,
+      rewardPerSessionVnd,
+      totalPrizePoolVnd,
+      durationAwardVnd,
+      contestStartAt,
+      contestEndAt,
+      enforceContestWindow,
     });
 
     if (!parsed.success) {
@@ -147,7 +244,195 @@ export default function AdminSettingsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleSave} className="space-y-5">
+                <form onSubmit={handleSave} className="space-y-6">
+                  {/* Contest Branding & Prize Structure */}
+                  <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-[#F7F9FC] p-4">
+                    <div className="flex items-center gap-2">
+                      <Banknote className="h-4 w-4 text-emerald-700" />
+                      <p className="text-sm font-extrabold text-[#111318]">
+                        Thông tin dự án &amp; Cơ cấu giải thưởng
+                      </p>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="contestName">Tên cuộc thi</Label>
+                        <Input
+                          id="contestName"
+                          value={contestName}
+                          onChange={(e) => setContestName(e.target.value)}
+                          placeholder="Cuộc thi Livestream Fenica"
+                          className="h-11 font-semibold bg-white"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="projectName">Tên dự án</Label>
+                        <Input
+                          id="projectName"
+                          value={projectName}
+                          onChange={(e) => setProjectName(e.target.value)}
+                          placeholder="Fenica"
+                          className="h-11 font-semibold bg-white"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-3">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="rewardPerSessionVnd">
+                          Thưởng / phiên hợp lệ (VNĐ)
+                        </Label>
+                        <Input
+                          id="rewardPerSessionVnd"
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          step={1000}
+                          value={rewardPerSessionVnd}
+                          onChange={(e) =>
+                            setRewardPerSessionVnd(Number(e.target.value))
+                          }
+                          className="h-11 font-bold tabular-nums bg-white"
+                        />
+                        <p className="text-[11px] font-semibold text-emerald-700 tabular-nums">
+                          Hiển thị: {formatVnd(rewardPerSessionVnd)}/phiên
+                        </p>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="totalPrizePoolVnd">
+                          Tổng quỹ giải thưởng (VNĐ)
+                        </Label>
+                        <Input
+                          id="totalPrizePoolVnd"
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          step={100000}
+                          value={totalPrizePoolVnd}
+                          onChange={(e) =>
+                            setTotalPrizePoolVnd(Number(e.target.value))
+                          }
+                          className="h-11 font-bold tabular-nums bg-white"
+                        />
+                        <p className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                          Hiển thị: {formatVnd(totalPrizePoolVnd)}
+                        </p>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="durationAwardVnd">
+                          Giải Thời lượng Top 1 (VNĐ)
+                        </Label>
+                        <Input
+                          id="durationAwardVnd"
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          step={100000}
+                          value={durationAwardVnd}
+                          onChange={(e) =>
+                            setDurationAwardVnd(Number(e.target.value))
+                          }
+                          className="h-11 font-bold tabular-nums bg-white"
+                        />
+                        <p className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                          Hiển thị: {formatVnd(durationAwardVnd)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 1-Week Contest Schedule & Auto-Lock */}
+                  <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-[#F7F9FC] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <CalendarClock className="h-4 w-4 text-indigo-700" />
+                        <p className="text-sm font-extrabold text-[#111318]">
+                          Thời gian diễn ra cuộc thi (Đếm ngược 1 tuần • UTC+7)
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleQuickSetOneWeek}
+                          className="h-8 text-xs font-bold bg-white"
+                        >
+                          Đặt nhanh 7 ngày từ hôm nay
+                        </Button>
+                        {(contestStartLocal || contestEndLocal) && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setContestStartLocal('');
+                              setContestEndLocal('');
+                              setEnforceContestWindow(false);
+                            }}
+                            className="h-8 text-xs font-bold text-rose-600 hover:bg-rose-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Xóa lịch
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="contestStartLocal">
+                          Bắt đầu nhận bài (UTC+7)
+                        </Label>
+                        <Input
+                          id="contestStartLocal"
+                          type="datetime-local"
+                          value={contestStartLocal}
+                          onChange={(e) => setContestStartLocal(e.target.value)}
+                          className="h-11 bg-white tabular-nums"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="contestEndLocal">
+                          Kết thúc cuộc thi (UTC+7)
+                        </Label>
+                        <Input
+                          id="contestEndLocal"
+                          type="datetime-local"
+                          value={contestEndLocal}
+                          onChange={(e) => setContestEndLocal(e.target.value)}
+                          className="h-11 bg-white tabular-nums"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-start justify-between gap-4 pt-1">
+                      <div className="space-y-0.5">
+                        <p className="text-xs font-bold text-[#111318]">
+                          Tự động khóa nộp bài ngoài khung thời gian thi
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Khi bật, thí sinh sẽ không thể nộp link hoặc ảnh trước giờ mở cổng hoặc sau giờ kết thúc cuộc thi.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={enforceContestWindow}
+                        aria-label="Tự động khóa nộp bài ngoài khung thời gian thi"
+                        onClick={() => setEnforceContestWindow((v) => !v)}
+                        className={`relative mt-0.5 inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                          enforceContestWindow ? 'bg-[#111318]' : 'bg-slate-300'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
+                            enforceContestWindow
+                              ? 'translate-x-6'
+                              : 'translate-x-1'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+
                   <div className="grid gap-4 sm:grid-cols-3">
                     <div className="space-y-1.5">
                       <Label htmlFor="maxSessionsPerDay">

@@ -1,4 +1,4 @@
-import { Field, Int, ObjectType } from '@nestjs/graphql';
+import { Field, Float, Int, ObjectType } from '@nestjs/graphql';
 
 @ObjectType()
 export class LeaderboardEntryModel {
@@ -28,4 +28,7 @@ export class LeaderboardEntryModel {
 
   @Field(() => Int)
   score: number;
+
+  @Field(() => Float, { nullable: true })
+  estimatedRewardVnd?: number;
 }

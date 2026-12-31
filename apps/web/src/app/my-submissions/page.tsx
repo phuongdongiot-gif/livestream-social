@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Banknote,
   Clock,
   ExternalLink,
   Eye,
@@ -11,7 +12,11 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { SubmissionDto, SubmissionStatus } from 'shared';
+import {
+  DEFAULT_REWARD_PER_SESSION_VND,
+  SubmissionDto,
+  SubmissionStatus,
+} from 'shared';
 import { AppShell } from '@/components/app-shell';
 import { MySubmissionsSkeleton } from '@/components/features/page-skeletons';
 import { PlatformBadge, StatusBadge } from '@/components/status-badge';
@@ -19,13 +24,14 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Modal } from '@/components/ui/modal';
 import { ProofImage } from '@/components/ui/proof-image';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { usePublicContestConfigQuery } from '@/hooks/queries/use-leaderboard';
 import { useMySubmissionsQuery } from '@/hooks/queries/use-submissions';
 import { useAuth } from '@/lib/auth-context';
 import { resolveAssetUrl } from '@/services/http-client';
 import { buildLoginRedirectUrl } from '@/utils/auth-redirect';
 import { cn } from '@/utils/cn';
 import { formatVnDateTime } from '@/utils/date';
-import { formatDuration, formatNumber } from '@/utils/format';
+import { formatDuration, formatNumber, formatVnd } from '@/utils/format';
 import { getSafeExternalUrl } from '@/utils/url';
 
 export default function MySubmissionsPage() {
@@ -44,6 +50,8 @@ export default function MySubmissionsPage() {
     statusFilter === 'ALL' ? undefined : (statusFilter as SubmissionStatus),
     !!user,
   );
+  const { data: allMySubs } = useMySubmissionsQuery(undefined, !!user);
+  const { data: publicConfig } = usePublicContestConfigQuery();
 
   if (authLoading || !user) {
     return (
@@ -54,6 +62,12 @@ export default function MySubmissionsPage() {
   }
 
   const items = data?.items ?? [];
+  const rewardPerSession =
+    publicConfig?.rewardPerSessionVnd ?? DEFAULT_REWARD_PER_SESSION_VND;
+  const approvedTotal = (allMySubs?.items ?? items).filter(
+    (s) => s.status === SubmissionStatus.APPROVED,
+  ).length;
+  const estimatedTotalReward = approvedTotal * rewardPerSession;
 
   return (
     <AppShell>
@@ -83,6 +97,28 @@ export default function MySubmissionsPage() {
             Nộp phiên mới
           </Link>
         </div>
+
+        {/* Personal Reward Payout Summary Banner */}
+        {rewardPerSession > 0 && (
+          <div className="pop-card-marigold rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#4E1313] text-[#FFA928]">
+                <Banknote className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-black uppercase tracking-wider text-[#4E1313]/75">
+                  Tiền thưởng phiên tạm tính
+                </p>
+                <p className="text-xl sm:text-2xl font-black text-[#4E1313] tabular-nums leading-tight">
+                  {formatVnd(estimatedTotalReward)}
+                </p>
+              </div>
+            </div>
+            <p className="text-xs font-bold text-[#4E1313]/85 tabular-nums">
+              {approvedTotal} phiên hợp lệ × {formatVnd(rewardPerSession)}/phiên
+            </p>
+          </div>
+        )}
 
         {/* Playful Filter Tabs (Single-Row Smooth Scroll on Mobile) */}
         <Tabs value={statusFilter} onValueChange={setStatusFilter}>
@@ -176,7 +212,15 @@ export default function MySubmissionsPage() {
                       </span>
                     )}
                   </div>
-                  <StatusBadge status={sub.status} />
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {sub.status === SubmissionStatus.APPROVED &&
+                      rewardPerSession > 0 && (
+                        <span className="rounded-full bg-emerald-100 border border-emerald-200 px-2 py-0.5 text-[10.5px] font-black text-emerald-800 tabular-nums whitespace-nowrap">
+                          +{formatVnd(rewardPerSession)}
+                        </span>
+                      )}
+                    <StatusBadge status={sub.status} />
+                  </div>
                 </div>
 
                 <p className="text-xs font-semibold text-[#4E1313]/60 tabular-nums">

@@ -65,6 +65,18 @@ export class AdminReviewDto {
 }
 
 export class UpdateContestConfigDto {
+  @ApiPropertyOptional({ example: 'Cuộc thi Livestream Fenica' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(VALIDATION_LIMITS.CONTEST_NAME_MAX)
+  contestName?: string;
+
+  @ApiPropertyOptional({ example: 'Fenica' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(VALIDATION_LIMITS.PROJECT_NAME_MAX)
+  projectName?: string;
+
   @ApiProperty({ example: 3 })
   @IsInt()
   @Min(VALIDATION_LIMITS.MAX_SESSIONS_PER_DAY_MIN)
@@ -83,7 +95,7 @@ export class UpdateContestConfigDto {
   @Max(VALIDATION_LIMITS.SUBMIT_WINDOW_HOURS_MAX)
   submitWindowHours: number;
 
-  @ApiProperty({ example: ['Livestream Contest', 'Mega Live'] })
+  @ApiProperty({ example: ['#Fenica', '#canhogiare', '#muanhaTPHCM'] })
   @IsArray()
   @ArrayMinSize(1)
   @IsString({ each: true })
@@ -93,6 +105,42 @@ export class UpdateContestConfigDto {
   @IsOptional()
   @IsBoolean()
   manualReviewAll?: boolean;
+
+  @ApiPropertyOptional({ example: 60000 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(VALIDATION_LIMITS.REWARD_VND_MAX)
+  rewardPerSessionVnd?: number;
+
+  @ApiPropertyOptional({ example: 100000000 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(VALIDATION_LIMITS.PRIZE_POOL_VND_MAX)
+  totalPrizePoolVnd?: number;
+
+  @ApiPropertyOptional({ example: 5000000 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(VALIDATION_LIMITS.PRIZE_POOL_VND_MAX)
+  durationAwardVnd?: number;
+
+  @ApiPropertyOptional({ example: '2026-01-01T00:00:00+07:00', nullable: true })
+  @IsOptional()
+  @IsString()
+  contestStartAt?: string | null;
+
+  @ApiPropertyOptional({ example: '2026-01-07T23:59:59+07:00', nullable: true })
+  @IsOptional()
+  @IsString()
+  contestEndAt?: string | null;
+
+  @ApiPropertyOptional({ example: false })
+  @IsOptional()
+  @IsBoolean()
+  enforceContestWindow?: boolean;
 }
 
 export class AdminSubmissionsQueryDto {

@@ -110,6 +110,7 @@ export class SubmissionsService {
   ): Promise<SubmissionDto & { todayCount: number; maxPerDay: number }> {
     const now = new Date();
     const config = await this.configService.getOrCreateDefault();
+    this.assertContestWindowOpen(config, now);
     const vnRange = getVietnamDayRange(now);
 
     const activeSessions =
@@ -418,6 +419,7 @@ export class SubmissionsService {
     ]);
 
     const config = await this.configService.getOrCreateDefault();
+    this.assertContestWindowOpen(config, submittedAt);
 
     // Anti-spam guard: cap total proof upload attempts per user per VN day (including REJECTED retries)
     // BEFORE running image hashing/storage/Gemini AI to block abuse & quota-burning bots.
@@ -711,6 +713,28 @@ export class SubmissionsService {
       projectKeywords: config.projectKeywords,
       manualReviewAll: config.manualReviewAll,
     };
+  }
+
+  private assertContestWindowOpen(
+    config: {
+      enforceContestWindow?: boolean;
+      contestStartAt?: Date | null;
+      contestEndAt?: Date | null;
+      contestName?: string;
+    },
+    now: Date,
+  ): void {
+    if (!config.enforceContestWindow) return;
+    if (config.contestStartAt && now < config.contestStartAt) {
+      throw new BadRequestException(
+        `${config.contestName || 'Cuộc thi'} chưa bắt đầu nhận bài nộp. Vui lòng quay lại khi đến giờ mở cổng.`,
+      );
+    }
+    if (config.contestEndAt && now > config.contestEndAt) {
+      throw new BadRequestException(
+        `${config.contestName || 'Cuộc thi'} đã hết thời gian nhận bài nộp. Cảm ơn bạn đã tham gia!`,
+      );
+    }
   }
 
   private validateImageFile(

@@ -97,17 +97,25 @@ model AuditLog {
 }
 
 model ContestConfig {
-  id                    String   @id @default("default")
-  maxSessionsPerDay     Int      @default(3)
-  minDurationMinutes    Int      @default(90)
-  submitWindowHours     Int      @default(24)
+  id                    String    @id @default("default")
+  contestName           String    @default("Cuộc thi Livestream Fenica")
+  projectName           String    @default("Fenica")
+  maxSessionsPerDay     Int       @default(3)
+  minDurationMinutes    Int       @default(90)
+  submitWindowHours     Int       @default(24)
   projectKeywords       String[]
-  manualReviewAll       Boolean  @default(true)
-  aiPaused              Boolean  @default(false)
-  aiDailyCallLimit      Int      @default(200)
-  aiDailyTokenLimit     Int      @default(500000)
-  aiMonthlyCostLimitUsd Float    @default(10)
-  updatedAt             DateTime @updatedAt
+  manualReviewAll       Boolean   @default(true)
+  rewardPerSessionVnd   Int       @default(60000)
+  totalPrizePoolVnd     Int       @default(100000000)
+  durationAwardVnd      Int       @default(5000000)
+  contestStartAt        DateTime?
+  contestEndAt          DateTime?
+  enforceContestWindow  Boolean   @default(false)
+  aiPaused              Boolean   @default(false)
+  aiDailyCallLimit      Int       @default(200)
+  aiDailyTokenLimit     Int       @default(500000)
+  aiMonthlyCostLimitUsd Float     @default(10)
+  updatedAt             DateTime  @updatedAt
 }
 
 model ApiRequestLog {

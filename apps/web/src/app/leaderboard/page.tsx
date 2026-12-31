@@ -2,10 +2,12 @@
 
 import { ColumnDef } from '@tanstack/react-table';
 import {
+  Banknote,
   Clock,
   Crown,
   Eye,
   Flame,
+  Gift,
   Heart,
   Layers,
   Search,
@@ -13,20 +15,31 @@ import {
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { LeaderboardEntryDto, LeaderboardSortBy, Platform } from 'shared';
+import {
+  DEFAULT_DURATION_AWARD_VND,
+  DEFAULT_REWARD_PER_SESSION_VND,
+  DEFAULT_TOTAL_PRIZE_POOL_VND,
+  LeaderboardEntryDto,
+  LeaderboardSortBy,
+  Platform,
+} from 'shared';
 import { AppShell } from '@/components/app-shell';
+import { ContestCountdownBanner } from '@/components/features/contest-countdown-banner';
 import { LeaderboardSkeleton } from '@/components/features/page-skeletons';
 import { DataTable } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { PlatformIcon } from '@/components/ui/platform-icon';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useLeaderboardQuery } from '@/hooks/queries/use-leaderboard';
+import {
+  useLeaderboardQuery,
+  usePublicContestConfigQuery,
+} from '@/hooks/queries/use-leaderboard';
 import { useDebounce } from '@/hooks/use-debounce';
 import { LeaderboardPeriod } from '@/services/leaderboard.service';
 import type { LeaderboardAwardMeta } from '@/types';
 import { cn } from '@/utils/cn';
-import { formatNumber } from '@/utils/format';
+import { formatCompactVnd, formatNumber, formatVnd } from '@/utils/format';
 import { buildPodiumOrder } from '@/utils/leaderboard';
 
 function formatHours(minutes: number): string {
@@ -70,9 +83,17 @@ const AWARD_META: Record<LeaderboardSortBy, LeaderboardAwardMeta> = {
 export default function LeaderboardPage() {
   const [period, setPeriod] = useState<LeaderboardPeriod>('all');
   const [platform, setPlatform] = useState<Platform | 'ALL'>('ALL');
-  const [sortBy, setSortBy] = useState<LeaderboardSortBy>('score');
+  const [sortBy, setSortBy] = useState<LeaderboardSortBy>('duration');
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 200);
+  const { data: publicConfig } = usePublicContestConfigQuery();
+
+  const rewardPerSession =
+    publicConfig?.rewardPerSessionVnd ?? DEFAULT_REWARD_PER_SESSION_VND;
+  const totalPrizePool =
+    publicConfig?.totalPrizePoolVnd ?? DEFAULT_TOTAL_PRIZE_POOL_VND;
+  const durationAward =
+    publicConfig?.durationAwardVnd ?? DEFAULT_DURATION_AWARD_VND;
 
   const {
     data: entries = [],
@@ -178,6 +199,20 @@ export default function LeaderboardPage() {
         ),
       },
       {
+        accessorKey: 'estimatedRewardVnd',
+        header: 'Thưởng phiên',
+        cell: ({ row }) => {
+          const reward =
+            row.original.estimatedRewardVnd ??
+            row.original.approvedSessions * rewardPerSession;
+          return (
+            <span className="inline-flex rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-black text-emerald-800 tabular-nums whitespace-nowrap">
+              {formatVnd(reward)}
+            </span>
+          );
+        },
+      },
+      {
         accessorKey: 'score',
         header: 'Điểm',
         cell: ({ row }) => (
@@ -194,12 +229,56 @@ export default function LeaderboardPage() {
         ),
       },
     ],
-    [sortBy],
+    [sortBy, rewardPerSession],
   );
 
   return (
     <AppShell>
-      <div className="space-y-6">
+      <div className="space-y-5">
+        <ContestCountdownBanner config={publicConfig} compact />
+
+        {/* Fenica Prize Pool Highlight Strip */}
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="pop-card-marigold rounded-2xl p-3 sm:p-4 flex items-center gap-2.5">
+            <span className="hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#4E1313] text-[#FFA928]">
+              <Banknote className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-black uppercase text-[#4E1313]/75 truncate">
+                Thưởng / phiên
+              </p>
+              <p className="text-sm sm:text-lg font-black text-[#4E1313] tabular-nums">
+                {formatVnd(rewardPerSession)}
+              </p>
+            </div>
+          </div>
+          <div className="pop-card-aqua rounded-2xl p-3 sm:p-4 flex items-center gap-2.5">
+            <span className="hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#4E1313] text-[#9CE2EB]">
+              <Clock className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-black uppercase text-[#4E1313]/75 truncate">
+                Giải Thời lượng
+              </p>
+              <p className="text-sm sm:text-lg font-black text-[#4E1313] tabular-nums">
+                {formatCompactVnd(durationAward)}
+              </p>
+            </div>
+          </div>
+          <div className="pop-card-pink rounded-2xl p-3 sm:p-4 flex items-center gap-2.5">
+            <span className="hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#4E1313] text-[#FF9EC9]">
+              <Gift className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-black uppercase text-[#4E1313]/75 truncate">
+                Tổng giải thưởng
+              </p>
+              <p className="text-sm sm:text-lg font-black text-[#4E1313] tabular-nums">
+                {formatCompactVnd(totalPrizePool)}
+              </p>
+            </div>
+          </div>
+        </div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-3xl font-black uppercase tracking-tight text-[#4E1313]">

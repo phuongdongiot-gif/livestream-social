@@ -107,7 +107,13 @@ export function useUpdateContestConfigMutation() {
     mutationFn: (payload: ContestConfigInput) =>
       adminService.updateConfig(payload),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['admin-config'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin-config'] }),
+        queryClient.invalidateQueries({ queryKey: ['public-contest-config'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin-overview'] }),
+        queryClient.invalidateQueries({ queryKey: ['leaderboard'] }),
+        queryClient.invalidateQueries({ queryKey: ['my-submissions'] }),
+      ]);
     },
   });
 }

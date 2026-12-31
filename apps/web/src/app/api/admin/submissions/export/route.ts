@@ -1,7 +1,14 @@
 import { NextResponse } from 'next/server';
-import { Platform, SubmissionStatus } from 'shared';
+import {
+  DEFAULT_REWARD_PER_SESSION_VND,
+  Platform,
+  SubmissionStatus,
+} from 'shared';
 import { requireAdmin, toErrorResponse } from '@/server/auth';
-import { getAdminSubmissions } from '@/server/contest-service';
+import {
+  getAdminSubmissions,
+  getOrCreateConfig,
+} from '@/server/contest-service';
 import { getVietnamDateKey } from '@/server/timezone';
 
 export const runtime = 'nodejs';
@@ -24,15 +31,21 @@ export async function GET(request: Request) {
     const platform = (searchParams.get('platform') || undefined) as
       | Platform
       | undefined;
-    const res = await getAdminSubmissions({
-      status,
-      platform,
-      dateFrom: searchParams.get('dateFrom') || undefined,
-      dateTo: searchParams.get('dateTo') || undefined,
-      search: searchParams.get('search') || undefined,
-      page: 1,
-      pageSize: 100,
-    });
+    const [res, config] = await Promise.all([
+      getAdminSubmissions({
+        status,
+        platform,
+        dateFrom: searchParams.get('dateFrom') || undefined,
+        dateTo: searchParams.get('dateTo') || undefined,
+        search: searchParams.get('search') || undefined,
+        page: 1,
+        pageSize: 100,
+      }),
+      getOrCreateConfig(),
+    ]);
+
+    const rewardPerSession =
+      config.rewardPerSessionVnd ?? DEFAULT_REWARD_PER_SESSION_VND;
 
     const headers = [
       'STT',
@@ -44,12 +57,15 @@ export async function GET(request: Request) {
       'Thời lượng (phút)',
       'Lượt xem',
       'Tương tác',
+      'Thưởng dự kiến (VNĐ)',
       'Trạng thái',
       'Lý do / Ghi chú',
       'Thời gian nộp',
     ];
     const lines = [headers.map(escapeCsv).join(',')];
     res.items.forEach((r, idx) => {
+      const rewardVnd =
+        r.status === SubmissionStatus.APPROVED ? rewardPerSession : 0;
       lines.push(
         [
           String(idx + 1),
@@ -61,6 +77,7 @@ export async function GET(request: Request) {
           String(r.durationMinutes),
           String(r.viewsCount),
           String(r.interactionsCount),
+          String(rewardVnd),
           r.status,
           r.rejectionReason ?? '',
           r.submittedAt,

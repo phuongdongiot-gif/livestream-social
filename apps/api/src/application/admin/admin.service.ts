@@ -92,7 +92,10 @@ export class AdminService {
 
     const recentDateKeys = getRecentVietnamDateKeys(14);
     const oldestStartUtc = parseVietnamDateStartUtc(recentDateKeys[0]);
-    const stats = await this.submissionRepo.getOverviewStats(oldestStartUtc);
+    const [stats, config] = await Promise.all([
+      this.submissionRepo.getOverviewStats(oldestStartUtc),
+      this.configService.getOrCreateDefault(),
+    ]);
 
     const chartMap = new Map<string, DailyStatsPoint>();
     for (const dateKey of recentDateKeys) {
@@ -121,6 +124,14 @@ export class AdminService {
         ? Math.round((stats.approvedCount / stats.totalSubmissions) * 1000) / 10
         : 0;
 
+    const rewardPerSessionVnd = config.rewardPerSessionVnd ?? 60_000;
+    const totalPrizePoolVnd = config.totalPrizePoolVnd ?? 100_000_000;
+    const estimatedDisbursedVnd = stats.approvedCount * rewardPerSessionVnd;
+    const remainingPrizePoolVnd = Math.max(
+      0,
+      totalPrizePoolVnd - estimatedDisbursedVnd,
+    );
+
     const result: AdminOverviewDto = {
       totalSubmissions: stats.totalSubmissions,
       totalViews: stats.approvedViewsSum,
@@ -128,6 +139,10 @@ export class AdminService {
       approvalRate,
       approvedCount: stats.approvedCount,
       rejectedCount: stats.rejectedCount,
+      rewardPerSessionVnd,
+      totalPrizePoolVnd,
+      estimatedDisbursedVnd,
+      remainingPrizePoolVnd,
       dailyChart: Array.from(chartMap.values()),
     };
 
@@ -415,6 +430,9 @@ export class AdminService {
       FACEBOOK: 'Facebook Live',
     };
 
+    const config = await this.configService.getOrCreateDefault();
+    const rewardPerSession = config.rewardPerSessionVnd ?? 60_000;
+
     const headers = [
       'STT',
       'Mã bài nộp',
@@ -427,6 +445,7 @@ export class AdminService {
       'Lượt xem',
       'Tương tác',
       'Điểm quy đổi',
+      'Thưởng dự kiến (VNĐ)',
       'Độ tin cậy AI',
       'Nghi ngờ chỉnh sửa',
       'Content / #Hashtag dự án',
@@ -444,6 +463,8 @@ export class AdminService {
         r.status === SubmissionStatus.APPROVED
           ? r.viewsCount + r.interactionsCount * 5 + 500
           : 0;
+      const rewardVnd =
+        r.status === SubmissionStatus.APPROVED ? rewardPerSession : 0;
 
       const row = [
         String(idx + 1),
@@ -457,6 +478,7 @@ export class AdminService {
         String(r.viewsCount),
         String(r.interactionsCount),
         String(score),
+        String(rewardVnd),
         `${Math.round(r.aiConfidence * 100)}%`,
         `${Math.round(r.tamperingScore * 100)}%`,
         r.hasProjectBranding ? 'Có' : 'Không',
@@ -480,8 +502,16 @@ export class AdminService {
   ): Promise<Buffer> {
     const startedAt = Date.now();
     const criteria = this.toFilterCriteria(query);
-    const records = await this.submissionRepo.findAllMatching(criteria);
-    const buffer = await this.excelExportService.buildWorkbookBuffer(records);
+    const [records, config] = await Promise.all([
+      this.submissionRepo.findAllMatching(criteria),
+      this.configService.getOrCreateDefault(),
+    ]);
+    const buffer = await this.excelExportService.buildWorkbookBuffer(records, {
+      contestName: config.contestName,
+      rewardPerSessionVnd: config.rewardPerSessionVnd,
+      totalPrizePoolVnd: config.totalPrizePoolVnd,
+      durationAwardVnd: config.durationAwardVnd,
+    });
     this.logger.log(
       `[Task:ExportXLSX] Generated Excel workbook rows=${records.length} size=${Math.round(buffer.length / 1024)}KB (${Date.now() - startedAt}ms)`,
     );
@@ -709,11 +739,23 @@ export class AdminService {
     const config = await this.configService.getOrCreateDefault();
     return {
       id: config.id,
+      contestName: config.contestName,
+      projectName: config.projectName,
       maxSessionsPerDay: config.maxSessionsPerDay,
       minDurationMinutes: config.minDurationMinutes,
       submitWindowHours: config.submitWindowHours,
       projectKeywords: config.projectKeywords,
       manualReviewAll: config.manualReviewAll,
+      rewardPerSessionVnd: config.rewardPerSessionVnd,
+      totalPrizePoolVnd: config.totalPrizePoolVnd,
+      durationAwardVnd: config.durationAwardVnd,
+      contestStartAt: config.contestStartAt
+        ? config.contestStartAt.toISOString()
+        : null,
+      contestEndAt: config.contestEndAt
+        ? config.contestEndAt.toISOString()
+        : null,
+      enforceContestWindow: config.enforceContestWindow,
       updatedAt: config.updatedAt.toISOString(),
     };
   }
@@ -722,20 +764,61 @@ export class AdminService {
     const cleanedKeywords = dto.projectKeywords
       .map((k) => k.trim())
       .filter(Boolean);
+
+    const parseOptionalDate = (val?: string | null): Date | null | undefined => {
+      if (val === undefined) return undefined;
+      if (val === null || val.trim() === '') return null;
+      const d = new Date(val);
+      if (Number.isNaN(d.getTime())) {
+        throw new BadRequestException(
+          'Định dạng thời gian bắt đầu / kết thúc cuộc thi không hợp lệ.',
+        );
+      }
+      return d;
+    };
+
+    const parsedStart = parseOptionalDate(dto.contestStartAt);
+    const parsedEnd = parseOptionalDate(dto.contestEndAt);
+    if (parsedStart && parsedEnd && parsedEnd <= parsedStart) {
+      throw new BadRequestException(
+        'Thời gian kết thúc cuộc thi phải sau thời gian bắt đầu.',
+      );
+    }
+
     const updated = await this.configService.updateConfig({
+      contestName: dto.contestName,
+      projectName: dto.projectName,
       maxSessionsPerDay: dto.maxSessionsPerDay,
       minDurationMinutes: dto.minDurationMinutes,
       submitWindowHours: dto.submitWindowHours,
       projectKeywords: cleanedKeywords,
       manualReviewAll: dto.manualReviewAll,
+      rewardPerSessionVnd: dto.rewardPerSessionVnd,
+      totalPrizePoolVnd: dto.totalPrizePoolVnd,
+      durationAwardVnd: dto.durationAwardVnd,
+      contestStartAt: parsedStart,
+      contestEndAt: parsedEnd,
+      enforceContestWindow: dto.enforceContestWindow,
     });
     return {
       id: updated.id,
+      contestName: updated.contestName,
+      projectName: updated.projectName,
       maxSessionsPerDay: updated.maxSessionsPerDay,
       minDurationMinutes: updated.minDurationMinutes,
       submitWindowHours: updated.submitWindowHours,
       projectKeywords: updated.projectKeywords,
       manualReviewAll: updated.manualReviewAll,
+      rewardPerSessionVnd: updated.rewardPerSessionVnd,
+      totalPrizePoolVnd: updated.totalPrizePoolVnd,
+      durationAwardVnd: updated.durationAwardVnd,
+      contestStartAt: updated.contestStartAt
+        ? updated.contestStartAt.toISOString()
+        : null,
+      contestEndAt: updated.contestEndAt
+        ? updated.contestEndAt.toISOString()
+        : null,
+      enforceContestWindow: updated.enforceContestWindow,
       updatedAt: updated.updatedAt.toISOString(),
     };
   }

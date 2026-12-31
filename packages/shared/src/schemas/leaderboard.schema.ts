@@ -16,4 +16,5 @@ export interface LeaderboardEntryDto {
   totalInteractions: number;
   totalDurationMinutes: number;
   score: number;
+  estimatedRewardVnd?: number;
 }

@@ -1,3 +1,4 @@
+import type { PublicContestConfigDto } from 'shared';
 import type {
   LeaderboardEntryDto,
   LeaderboardPeriod,
@@ -5,11 +6,21 @@ import type {
   LeaderboardSortBy,
 } from '@/types';
 import { graphqlRequest } from './graphql-client';
-import { LEADERBOARD_QUERY } from './graphql/leaderboard.operations';
+import {
+  LEADERBOARD_QUERY,
+  PUBLIC_CONTEST_CONFIG_QUERY,
+} from './graphql/leaderboard.operations';
 
 export type { LeaderboardPeriod, LeaderboardQueryParams, LeaderboardSortBy };
 
 export const leaderboardService = {
+  async getPublicConfig(): Promise<PublicContestConfigDto> {
+    const data = await graphqlRequest<{
+      publicContestConfig: PublicContestConfigDto;
+    }>(PUBLIC_CONTEST_CONFIG_QUERY);
+    return data.publicContestConfig;
+  },
+
   async getLeaderboard(
     params: LeaderboardQueryParams = {},
   ): Promise<LeaderboardEntryDto[]> {

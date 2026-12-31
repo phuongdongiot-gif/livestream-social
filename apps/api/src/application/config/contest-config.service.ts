@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { PublicContestConfigDto } from 'shared';
 import {
   ContestConfigUpdatedEvent,
   DOMAIN_EVENTS,
@@ -14,7 +15,12 @@ import {
 } from '../../domain/ports/event-bus.port';
 import { CacheService } from '../../infrastructure/cache/cache.service';
 
-type CachedContestConfig = Omit<DomainContestConfig, 'updatedAt'> & {
+type CachedContestConfig = Omit<
+  DomainContestConfig,
+  'updatedAt' | 'contestStartAt' | 'contestEndAt'
+> & {
+  contestStartAt: string | null;
+  contestEndAt: string | null;
   updatedAt: string;
 };
 
@@ -33,9 +39,15 @@ export class ContestConfigService {
 
   async getOrCreateDefault(): Promise<DomainContestConfig> {
     const cached = await this.cache?.get<CachedContestConfig>(this.cacheKey);
-    if (cached) {
+    if (cached && typeof cached.rewardPerSessionVnd === 'number') {
       return {
         ...cached,
+        contestStartAt: cached.contestStartAt
+          ? new Date(cached.contestStartAt)
+          : null,
+        contestEndAt: cached.contestEndAt
+          ? new Date(cached.contestEndAt)
+          : null,
         updatedAt: new Date(cached.updatedAt),
       };
     }
@@ -45,6 +57,12 @@ export class ContestConfigService {
       this.cacheKey,
       {
         ...fresh,
+        contestStartAt: fresh.contestStartAt
+          ? fresh.contestStartAt.toISOString()
+          : null,
+        contestEndAt: fresh.contestEndAt
+          ? fresh.contestEndAt.toISOString()
+          : null,
         updatedAt: fresh.updatedAt.toISOString(),
       },
       this.cacheTtlSeconds,
@@ -52,12 +70,41 @@ export class ContestConfigService {
     return fresh;
   }
 
+  async getPublicConfig(): Promise<PublicContestConfigDto> {
+    const cfg = await this.getOrCreateDefault();
+    return {
+      contestName: cfg.contestName,
+      projectName: cfg.projectName,
+      maxSessionsPerDay: cfg.maxSessionsPerDay,
+      minDurationMinutes: cfg.minDurationMinutes,
+      submitWindowHours: cfg.submitWindowHours,
+      projectKeywords: cfg.projectKeywords,
+      manualReviewAll: cfg.manualReviewAll,
+      rewardPerSessionVnd: cfg.rewardPerSessionVnd,
+      totalPrizePoolVnd: cfg.totalPrizePoolVnd,
+      durationAwardVnd: cfg.durationAwardVnd,
+      contestStartAt: cfg.contestStartAt
+        ? cfg.contestStartAt.toISOString()
+        : null,
+      contestEndAt: cfg.contestEndAt ? cfg.contestEndAt.toISOString() : null,
+      enforceContestWindow: cfg.enforceContestWindow,
+    };
+  }
+
   async updateConfig(data: {
+    contestName?: string;
+    projectName?: string;
     maxSessionsPerDay: number;
     minDurationMinutes: number;
     submitWindowHours: number;
     projectKeywords: string[];
     manualReviewAll?: boolean;
+    rewardPerSessionVnd?: number;
+    totalPrizePoolVnd?: number;
+    durationAwardVnd?: number;
+    contestStartAt?: Date | null;
+    contestEndAt?: Date | null;
+    enforceContestWindow?: boolean;
     aiPaused?: boolean;
     aiDailyCallLimit?: number;
     aiDailyTokenLimit?: number;
@@ -65,8 +112,27 @@ export class ContestConfigService {
   }): Promise<DomainContestConfig> {
     const current = await this.getOrCreateDefault();
     const updated = await this.configRepo.update({
-      ...data,
+      contestName: data.contestName?.trim() || current.contestName,
+      projectName: data.projectName?.trim() || current.projectName,
+      maxSessionsPerDay: data.maxSessionsPerDay,
+      minDurationMinutes: data.minDurationMinutes,
+      submitWindowHours: data.submitWindowHours,
+      projectKeywords: data.projectKeywords,
       manualReviewAll: data.manualReviewAll ?? current.manualReviewAll,
+      rewardPerSessionVnd:
+        data.rewardPerSessionVnd ?? current.rewardPerSessionVnd,
+      totalPrizePoolVnd: data.totalPrizePoolVnd ?? current.totalPrizePoolVnd,
+      durationAwardVnd: data.durationAwardVnd ?? current.durationAwardVnd,
+      contestStartAt:
+        data.contestStartAt !== undefined
+          ? data.contestStartAt
+          : current.contestStartAt,
+      contestEndAt:
+        data.contestEndAt !== undefined
+          ? data.contestEndAt
+          : current.contestEndAt,
+      enforceContestWindow:
+        data.enforceContestWindow ?? current.enforceContestWindow,
       aiPaused: data.aiPaused ?? current.aiPaused,
       aiDailyCallLimit: data.aiDailyCallLimit ?? current.aiDailyCallLimit,
       aiDailyTokenLimit: data.aiDailyTokenLimit ?? current.aiDailyTokenLimit,
@@ -75,6 +141,8 @@ export class ContestConfigService {
     });
 
     await this.cache?.invalidateContestConfig();
+    await this.cache?.invalidateLeaderboard();
+    await this.cache?.invalidateAdminOverview();
 
     this.eventBus.publish(
       DOMAIN_EVENTS.CONTEST_CONFIG_UPDATED,

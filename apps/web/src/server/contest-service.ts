@@ -11,11 +11,17 @@ import {
   ContestConfigDto,
   ContestConfigInput,
   DailyStatsPoint,
+  DEFAULT_CONTEST_NAME,
+  DEFAULT_DURATION_AWARD_VND,
+  DEFAULT_ENFORCE_CONTEST_WINDOW,
   DEFAULT_MANUAL_REVIEW_ALL,
   DEFAULT_MAX_SESSIONS_PER_DAY,
   DEFAULT_MIN_DURATION_MINUTES,
   DEFAULT_PROJECT_KEYWORDS,
+  DEFAULT_PROJECT_NAME,
+  DEFAULT_REWARD_PER_SESSION_VND,
   DEFAULT_SUBMIT_WINDOW_HOURS,
+  DEFAULT_TOTAL_PRIZE_POOL_VND,
   DeleteSubmissionsResult,
   LeaderboardEntryDto,
   LeaderboardPeriod,
@@ -24,6 +30,7 @@ import {
   PaginatedResponse,
   phoneRegex,
   Platform,
+  PublicContestConfigDto,
   SubmissionDto,
   SubmissionStatus,
   UserProfile,
@@ -205,56 +212,85 @@ async function fetchAuditLogsForIds(
   return map;
 }
 
+function mapConfigRow(r: Record<string, unknown>): ContestConfigDto {
+  return {
+    id: String(r.id ?? 'default'),
+    contestName: String(r.contestName ?? DEFAULT_CONTEST_NAME),
+    projectName: String(r.projectName ?? DEFAULT_PROJECT_NAME),
+    maxSessionsPerDay: Number(r.maxSessionsPerDay ?? DEFAULT_MAX_SESSIONS_PER_DAY),
+    minDurationMinutes: Number(r.minDurationMinutes ?? DEFAULT_MIN_DURATION_MINUTES),
+    submitWindowHours: Number(r.submitWindowHours ?? DEFAULT_SUBMIT_WINDOW_HOURS),
+    projectKeywords: Array.isArray(r.projectKeywords) ? (r.projectKeywords as string[]) : [],
+    manualReviewAll: Boolean(r.manualReviewAll),
+    rewardPerSessionVnd: Number(r.rewardPerSessionVnd ?? DEFAULT_REWARD_PER_SESSION_VND),
+    totalPrizePoolVnd: Number(r.totalPrizePoolVnd ?? DEFAULT_TOTAL_PRIZE_POOL_VND),
+    durationAwardVnd: Number(r.durationAwardVnd ?? DEFAULT_DURATION_AWARD_VND),
+    contestStartAt: toIsoOrNull(r.contestStartAt),
+    contestEndAt: toIsoOrNull(r.contestEndAt),
+    enforceContestWindow: Boolean(r.enforceContestWindow ?? DEFAULT_ENFORCE_CONTEST_WINDOW),
+    aiPaused: Boolean(r.aiPaused),
+    aiDailyCallLimit: Number(r.aiDailyCallLimit ?? 200),
+    aiDailyTokenLimit: Number(r.aiDailyTokenLimit ?? 500000),
+    aiMonthlyCostLimitUsd: Number(r.aiMonthlyCostLimitUsd ?? 10),
+    updatedAt: toIso(r.updatedAt),
+  };
+}
+
 export async function getOrCreateConfig(): Promise<ContestConfigDto> {
   const pool = getDbPool();
   const existing = await pool.query(
     `SELECT * FROM "ContestConfig" WHERE id = 'default' LIMIT 1`,
   );
   if (existing.rows.length > 0) {
-    const r = existing.rows[0];
-    return {
-      id: r.id,
-      maxSessionsPerDay: Number(r.maxSessionsPerDay),
-      minDurationMinutes: Number(r.minDurationMinutes),
-      submitWindowHours: Number(r.submitWindowHours),
-      projectKeywords: Array.isArray(r.projectKeywords) ? r.projectKeywords : [],
-      manualReviewAll: Boolean(r.manualReviewAll),
-      aiPaused: Boolean(r.aiPaused),
-      aiDailyCallLimit: Number(r.aiDailyCallLimit ?? 200),
-      aiDailyTokenLimit: Number(r.aiDailyTokenLimit ?? 500000),
-      aiMonthlyCostLimitUsd: Number(r.aiMonthlyCostLimitUsd ?? 10),
-      updatedAt: toIso(r.updatedAt),
-    };
+    return mapConfigRow(existing.rows[0]);
   }
 
   const now = new Date();
   const inserted = await pool.query(
     `
     INSERT INTO "ContestConfig" (
-      id, "maxSessionsPerDay", "minDurationMinutes", "submitWindowHours",
-      "projectKeywords", "manualReviewAll", "updatedAt"
-    ) VALUES ('default', $1, $2, $3, $4::text[], $5, $6)
+      id, "contestName", "projectName", "maxSessionsPerDay", "minDurationMinutes",
+      "submitWindowHours", "projectKeywords", "manualReviewAll",
+      "rewardPerSessionVnd", "totalPrizePoolVnd", "durationAwardVnd",
+      "enforceContestWindow", "updatedAt"
+    ) VALUES ('default', $1, $2, $3, $4, $5, $6::text[], $7, $8, $9, $10, $11, $12)
     ON CONFLICT (id) DO UPDATE SET "updatedAt" = EXCLUDED."updatedAt"
     RETURNING *
     `,
     [
+      DEFAULT_CONTEST_NAME,
+      DEFAULT_PROJECT_NAME,
       DEFAULT_MAX_SESSIONS_PER_DAY,
       DEFAULT_MIN_DURATION_MINUTES,
       DEFAULT_SUBMIT_WINDOW_HOURS,
       [...DEFAULT_PROJECT_KEYWORDS],
       DEFAULT_MANUAL_REVIEW_ALL,
+      DEFAULT_REWARD_PER_SESSION_VND,
+      DEFAULT_TOTAL_PRIZE_POOL_VND,
+      DEFAULT_DURATION_AWARD_VND,
+      DEFAULT_ENFORCE_CONTEST_WINDOW,
       now,
     ],
   );
-  const r = inserted.rows[0];
+  return mapConfigRow(inserted.rows[0]);
+}
+
+export async function getPublicContestConfig(): Promise<PublicContestConfigDto> {
+  const cfg = await getOrCreateConfig();
   return {
-    id: r.id,
-    maxSessionsPerDay: Number(r.maxSessionsPerDay),
-    minDurationMinutes: Number(r.minDurationMinutes),
-    submitWindowHours: Number(r.submitWindowHours),
-    projectKeywords: Array.isArray(r.projectKeywords) ? r.projectKeywords : [],
-    manualReviewAll: Boolean(r.manualReviewAll),
-    updatedAt: toIso(r.updatedAt),
+    contestName: cfg.contestName || DEFAULT_CONTEST_NAME,
+    projectName: cfg.projectName || DEFAULT_PROJECT_NAME,
+    maxSessionsPerDay: cfg.maxSessionsPerDay,
+    minDurationMinutes: cfg.minDurationMinutes,
+    submitWindowHours: cfg.submitWindowHours,
+    projectKeywords: cfg.projectKeywords,
+    manualReviewAll: cfg.manualReviewAll,
+    rewardPerSessionVnd: cfg.rewardPerSessionVnd ?? DEFAULT_REWARD_PER_SESSION_VND,
+    totalPrizePoolVnd: cfg.totalPrizePoolVnd ?? DEFAULT_TOTAL_PRIZE_POOL_VND,
+    durationAwardVnd: cfg.durationAwardVnd ?? DEFAULT_DURATION_AWARD_VND,
+    contestStartAt: cfg.contestStartAt ?? null,
+    contestEndAt: cfg.contestEndAt ?? null,
+    enforceContestWindow: Boolean(cfg.enforceContestWindow),
   };
 }
 
@@ -262,49 +298,96 @@ export async function updateConfig(
   input: ContestConfigInput,
 ): Promise<ContestConfigDto> {
   const pool = getDbPool();
+  const current = await getOrCreateConfig();
   const keywords = input.projectKeywords.map((k) => k.trim()).filter(Boolean);
   if (keywords.length === 0) {
     throw new ServerHttpError(400, 'Cần ít nhất 1 từ khóa / #hashtag dự án.');
+  }
+
+  const parseDate = (val?: string | null): Date | null => {
+    if (val === null || val === '') return null;
+    if (val === undefined) return null;
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) {
+      throw new ServerHttpError(400, 'Định dạng ngày bắt đầu / kết thúc không hợp lệ.');
+    }
+    return d;
+  };
+
+  const nextStart =
+    input.contestStartAt !== undefined
+      ? parseDate(input.contestStartAt)
+      : current.contestStartAt
+        ? new Date(current.contestStartAt)
+        : null;
+  const nextEnd =
+    input.contestEndAt !== undefined
+      ? parseDate(input.contestEndAt)
+      : current.contestEndAt
+        ? new Date(current.contestEndAt)
+        : null;
+
+  if (nextStart && nextEnd && nextEnd <= nextStart) {
+    throw new ServerHttpError(400, 'Thời gian kết thúc cuộc thi phải sau thời gian bắt đầu.');
   }
 
   const now = new Date();
   const res = await pool.query(
     `
     INSERT INTO "ContestConfig" (
-      id, "maxSessionsPerDay", "minDurationMinutes", "submitWindowHours",
-      "projectKeywords", "manualReviewAll", "updatedAt"
-    ) VALUES ('default', $1, $2, $3, $4::text[], $5, $6)
+      id, "contestName", "projectName", "maxSessionsPerDay", "minDurationMinutes",
+      "submitWindowHours", "projectKeywords", "manualReviewAll",
+      "rewardPerSessionVnd", "totalPrizePoolVnd", "durationAwardVnd",
+      "contestStartAt", "contestEndAt", "enforceContestWindow", "updatedAt"
+    ) VALUES ('default', $1, $2, $3, $4, $5, $6::text[], $7, $8, $9, $10, $11, $12, $13, $14)
     ON CONFLICT (id) DO UPDATE SET
+      "contestName" = EXCLUDED."contestName",
+      "projectName" = EXCLUDED."projectName",
       "maxSessionsPerDay" = EXCLUDED."maxSessionsPerDay",
       "minDurationMinutes" = EXCLUDED."minDurationMinutes",
       "submitWindowHours" = EXCLUDED."submitWindowHours",
       "projectKeywords" = EXCLUDED."projectKeywords",
       "manualReviewAll" = COALESCE(EXCLUDED."manualReviewAll", "ContestConfig"."manualReviewAll"),
+      "rewardPerSessionVnd" = EXCLUDED."rewardPerSessionVnd",
+      "totalPrizePoolVnd" = EXCLUDED."totalPrizePoolVnd",
+      "durationAwardVnd" = EXCLUDED."durationAwardVnd",
+      "contestStartAt" = EXCLUDED."contestStartAt",
+      "contestEndAt" = EXCLUDED."contestEndAt",
+      "enforceContestWindow" = EXCLUDED."enforceContestWindow",
       "updatedAt" = EXCLUDED."updatedAt"
     RETURNING *
     `,
     [
+      input.contestName?.trim() || current.contestName || DEFAULT_CONTEST_NAME,
+      input.projectName?.trim() || current.projectName || DEFAULT_PROJECT_NAME,
       input.maxSessionsPerDay,
       input.minDurationMinutes,
       input.submitWindowHours,
       keywords,
-      input.manualReviewAll ?? true,
+      input.manualReviewAll ?? current.manualReviewAll,
+      input.rewardPerSessionVnd ??
+        current.rewardPerSessionVnd ??
+        DEFAULT_REWARD_PER_SESSION_VND,
+      input.totalPrizePoolVnd ??
+        current.totalPrizePoolVnd ??
+        DEFAULT_TOTAL_PRIZE_POOL_VND,
+      input.durationAwardVnd ??
+        current.durationAwardVnd ??
+        DEFAULT_DURATION_AWARD_VND,
+      nextStart,
+      nextEnd,
+      input.enforceContestWindow ?? current.enforceContestWindow ?? false,
       now,
     ],
   );
 
-  await invalidateSharedRedisCaches({ contestConfig: true });
+  await invalidateSharedRedisCaches({
+    contestConfig: true,
+    leaderboard: true,
+    adminOverview: true,
+  });
 
-  const r = res.rows[0];
-  return {
-    id: r.id,
-    maxSessionsPerDay: Number(r.maxSessionsPerDay),
-    minDurationMinutes: Number(r.minDurationMinutes),
-    submitWindowHours: Number(r.submitWindowHours),
-    projectKeywords: r.projectKeywords ?? [],
-    manualReviewAll: Boolean(r.manualReviewAll),
-    updatedAt: toIso(r.updatedAt),
-  };
+  return mapConfigRow(res.rows[0]);
 }
 
 // ============================
@@ -550,6 +633,22 @@ export async function getMySubmissions(
   };
 }
 
+function assertServerlessContestWindow(config: ContestConfigDto, now: Date) {
+  if (!config.enforceContestWindow) return;
+  if (config.contestStartAt && now < new Date(config.contestStartAt)) {
+    throw new ServerHttpError(
+      400,
+      `${config.contestName || 'Cuộc thi'} chưa bắt đầu nhận bài nộp.`,
+    );
+  }
+  if (config.contestEndAt && now > new Date(config.contestEndAt)) {
+    throw new ServerHttpError(
+      400,
+      `${config.contestName || 'Cuộc thi'} đã hết thời gian nhận bài nộp.`,
+    );
+  }
+}
+
 export async function registerLiveLink(
   userId: string,
   input: { platform: Platform; channelUrl: string; sessionSlot?: number | null },
@@ -563,6 +662,7 @@ export async function registerLiveLink(
   const pool = getDbPool();
   const config = await getOrCreateConfig();
   const now = new Date();
+  assertServerlessContestWindow(config, now);
   const vnRange = getVietnamDayRange(now);
 
   const todayRes = await pool.query(
@@ -705,6 +805,7 @@ export async function submitProofForSession(params: {
   const pool = getDbPool();
   const config = await getOrCreateConfig();
   const now = new Date();
+  assertServerlessContestWindow(config, now);
   const vnRange = getVietnamDayRange(now);
 
   const existingRes = await pool.query(
@@ -904,23 +1005,29 @@ export async function getLeaderboard(params: {
   }
 
   const pool = getDbPool();
-  const res = await pool.query(
-    `
-    SELECT
-      s."userId",
-      u."fullName",
-      u."employeeCode",
-      COUNT(*)::int AS "approvedSessions",
-      COALESCE(SUM(s."viewsCount"), 0)::bigint AS "totalViews",
-      COALESCE(SUM(s."interactionsCount"), 0)::bigint AS "totalInteractions",
-      COALESCE(SUM(s."durationMinutes"), 0)::bigint AS "totalDurationMinutes"
-    FROM "LiveSubmission" s
-    INNER JOIN "User" u ON u.id = s."userId"
-    WHERE ${whereClauses.join(' AND ')}
-    GROUP BY s."userId", u."fullName", u."employeeCode"
-    `,
-    values,
-  );
+  const [res, config] = await Promise.all([
+    pool.query(
+      `
+      SELECT
+        s."userId",
+        u."fullName",
+        u."employeeCode",
+        COUNT(*)::int AS "approvedSessions",
+        COALESCE(SUM(s."viewsCount"), 0)::bigint AS "totalViews",
+        COALESCE(SUM(s."interactionsCount"), 0)::bigint AS "totalInteractions",
+        COALESCE(SUM(s."durationMinutes"), 0)::bigint AS "totalDurationMinutes"
+      FROM "LiveSubmission" s
+      INNER JOIN "User" u ON u.id = s."userId"
+      WHERE ${whereClauses.join(' AND ')}
+      GROUP BY s."userId", u."fullName", u."employeeCode"
+      `,
+      values,
+    ),
+    getOrCreateConfig(),
+  ]);
+
+  const rewardPerSessionVnd =
+    config.rewardPerSessionVnd ?? DEFAULT_REWARD_PER_SESSION_VND;
 
   let ranked: LeaderboardEntryDto[] = res.rows.map((r) => {
     const approvedSessions = Number(r.approvedSessions);
@@ -937,6 +1044,7 @@ export async function getLeaderboard(params: {
       totalInteractions,
       totalDurationMinutes,
       score: totalViews + totalInteractions * 5 + approvedSessions * 500,
+      estimatedRewardVnd: approvedSessions * rewardPerSessionVnd,
     };
   });
 
@@ -986,7 +1094,7 @@ export async function getAdminOverview(): Promise<AdminOverviewDto> {
   const recentDateKeys = getRecentVietnamDateKeys(14);
   const oldestStartUtc = parseVietnamDateStartUtc(recentDateKeys[0]);
 
-  const [aggRes, recentRes] = await Promise.all([
+  const [aggRes, recentRes, config] = await Promise.all([
     pool.query(`
       SELECT
         COUNT(*)::int AS "totalSubmissions",
@@ -1000,6 +1108,7 @@ export async function getAdminOverview(): Promise<AdminOverviewDto> {
       `SELECT "submittedAt", status FROM "LiveSubmission" WHERE "submittedAt" >= $1`,
       [oldestStartUtc],
     ),
+    getOrCreateConfig(),
   ]);
 
   const agg = aggRes.rows[0] ?? {};
@@ -1031,6 +1140,16 @@ export async function getAdminOverview(): Promise<AdminOverviewDto> {
     else if (row.status === SubmissionStatus.REJECTED) bucket.rejected += 1;
   }
 
+  const rewardPerSessionVnd =
+    config.rewardPerSessionVnd ?? DEFAULT_REWARD_PER_SESSION_VND;
+  const totalPrizePoolVnd =
+    config.totalPrizePoolVnd ?? DEFAULT_TOTAL_PRIZE_POOL_VND;
+  const estimatedDisbursedVnd = approvedCount * rewardPerSessionVnd;
+  const remainingPrizePoolVnd = Math.max(
+    0,
+    totalPrizePoolVnd - estimatedDisbursedVnd,
+  );
+
   return {
     totalSubmissions,
     totalViews,
@@ -1041,6 +1160,10 @@ export async function getAdminOverview(): Promise<AdminOverviewDto> {
         : 0,
     approvedCount,
     rejectedCount,
+    rewardPerSessionVnd,
+    totalPrizePoolVnd,
+    estimatedDisbursedVnd,
+    remainingPrizePoolVnd,
     dailyChart: Array.from(chartMap.values()),
   };
 }

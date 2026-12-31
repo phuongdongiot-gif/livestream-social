@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import {
   ArrowUpRight,
+  Banknote,
   Calendar,
   CheckCircle2,
   Clock,
@@ -10,6 +11,7 @@ import {
   FileSpreadsheet,
   Heart,
   Loader2,
+  Megaphone,
   Search,
   ShieldCheck,
   Sparkles,
@@ -28,6 +30,7 @@ import {
 } from 'recharts';
 import { AdminShell } from '@/components/admin-shell';
 import { AdminLiveHoursPanel } from '@/components/features/admin-live-hours-panel';
+import { DailyRecapModal } from '@/components/features/daily-recap-modal';
 import { AdminDashboardSkeleton } from '@/components/features/page-skeletons';
 import { PlatformBadge, StatusBadge } from '@/components/status-badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -41,7 +44,7 @@ import { cn } from '@/utils/cn';
 import { formatVnDateShort, getTodayVnDateInput } from '@/utils/date';
 import { triggerBlobDownload } from '@/utils/download';
 import { ApiError } from '@/utils/error';
-import { formatNumber } from '@/utils/format';
+import { formatCompactVnd, formatNumber, formatVnd } from '@/utils/format';
 import {
   computeSubmissionQualityStats,
   filterRecentSessions,
@@ -76,6 +79,7 @@ export default function AdminOverviewPage() {
   const [activeTab, setActiveTab] = useState<'overview' | 'live-hours'>(
     'overview',
   );
+  const [recapOpen, setRecapOpen] = useState(false);
   const [chartDays, setChartDays] = useState<7 | 14>(14);
   const [sessionSearch, setSessionSearch] = useState('');
 
@@ -175,22 +179,93 @@ export default function AdminOverviewPage() {
                 </Link>
               </div>
 
-              {/* Distinct Primary Action Button: Export Excel */}
-              <button
-                type="button"
-                onClick={handleQuickExport}
-                disabled={exportMutation.isPending}
-                className="group inline-flex h-10 w-full sm:w-auto items-center justify-center gap-2 rounded-xl sm:rounded-full border border-emerald-300/90 bg-emerald-50 px-4 text-xs font-extrabold text-emerald-900 shadow-xs hover:bg-emerald-100 active:scale-[0.98] disabled:opacity-60 transition-all cursor-pointer"
-              >
-                {exportMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-emerald-700" />
-                ) : (
-                  <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
-                )}
-                <span>Xuất báo cáo Excel (.xlsx)</span>
-              </button>
+              {/* Distinct Primary Action Buttons: 19h Recap + Export Excel */}
+              <div className="grid grid-cols-2 sm:flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRecapOpen(true)}
+                  data-testid="open-daily-recap-btn"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl sm:rounded-full border border-amber-300/90 bg-amber-50 px-3.5 text-xs font-extrabold text-amber-950 shadow-xs hover:bg-amber-100 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <Megaphone className="h-4 w-4 text-amber-700 shrink-0" />
+                  <span>Bảng tin 19h</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleQuickExport}
+                  disabled={exportMutation.isPending}
+                  className="group inline-flex h-10 items-center justify-center gap-1.5 rounded-xl sm:rounded-full border border-emerald-300/90 bg-emerald-50 px-3.5 text-xs font-extrabold text-emerald-900 shadow-xs hover:bg-emerald-100 active:scale-[0.98] disabled:opacity-60 transition-all cursor-pointer whitespace-nowrap"
+                >
+                  {exportMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-emerald-700 shrink-0" />
+                  ) : (
+                    <FileSpreadsheet className="h-4 w-4 text-emerald-700 shrink-0" />
+                  )}
+                  <span>Xuất Excel</span>
+                </button>
+              </div>
             </div>
           </div>
+
+          {/* Prize Pool & Session Payout Budget Bar */}
+          {(overview.totalPrizePoolVnd ?? 0) > 0 && (
+            <div className="admin-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
+                  <Banknote className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold text-[#111318]">
+                    Giải ngân thưởng phiên ({formatVnd(overview.rewardPerSessionVnd ?? 60_000)}/phiên hợp lệ)
+                  </p>
+                  <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                    Đã ghi nhận{' '}
+                    <strong className="text-emerald-700">
+                      {formatVnd(overview.estimatedDisbursedVnd ?? 0)}
+                    </strong>{' '}
+                    ({overview.approvedCount} phiên) • Còn lại{' '}
+                    <strong className="text-[#111318]">
+                      {formatVnd(
+                        overview.remainingPrizePoolVnd ??
+                          overview.totalPrizePoolVnd ??
+                          100_000_000,
+                      )}
+                    </strong>{' '}
+                    / Quỹ {formatCompactVnd(overview.totalPrizePoolVnd ?? 100_000_000)}
+                  </p>
+                </div>
+              </div>
+              <div className="w-full sm:w-52 shrink-0 space-y-1">
+                <div className="flex justify-between text-[11px] font-bold text-slate-500 tabular-nums">
+                  <span>Tiến độ quỹ thưởng</span>
+                  <span>
+                    {Math.min(
+                      100,
+                      Math.round(
+                        ((overview.estimatedDisbursedVnd ?? 0) /
+                          Math.max(1, overview.totalPrizePoolVnd ?? 100_000_000)) *
+                          1000,
+                      ) / 10,
+                    )}
+                    %
+                  </span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80">
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        ((overview.estimatedDisbursedVnd ?? 0) /
+                          Math.max(1, overview.totalPrizePoolVnd ?? 100_000_000)) *
+                          100,
+                      )}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Dashboard Sub-View Switcher: Overview vs Day/Hour/Week Live Hours & Awards */}
           <Tabs
@@ -659,6 +734,12 @@ export default function AdminOverviewPage() {
           )}
         </div>
       )}
+
+      <DailyRecapModal
+        open={recapOpen}
+        onClose={() => setRecapOpen(false)}
+        overview={overview}
+      />
     </AdminShell>
   );
 }

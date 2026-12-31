@@ -6,8 +6,12 @@ type AdminOverviewModel {
   approvalRate: Float!
   approvedCount: Int!
   dailyChart: [DailyStatsPointModel!]!
+  estimatedDisbursedVnd: Float
   needsReviewCount: Int!
   rejectedCount: Int!
+  remainingPrizePoolVnd: Float
+  rewardPerSessionVnd: Float
+  totalPrizePoolVnd: Float
   totalSubmissions: Int!
   totalViews: Int!
 }
@@ -61,12 +65,20 @@ type AuthPayloadModel {
 }
 
 type ContestConfigModel {
+  contestEndAt: String
+  contestName: String
+  contestStartAt: String
+  durationAwardVnd: Float
+  enforceContestWindow: Boolean
   id: String!
   manualReviewAll: Boolean!
   maxSessionsPerDay: Int!
   minDurationMinutes: Int!
   projectKeywords: [String!]!
+  projectName: String
+  rewardPerSessionVnd: Float
   submitWindowHours: Int!
+  totalPrizePoolVnd: Float
   updatedAt: String!
 }
 
@@ -86,6 +98,7 @@ type DeleteSubmissionsResultModel {
 type LeaderboardEntryModel {
   approvedSessions: Int!
   employeeCode: String
+  estimatedRewardVnd: Float
   fullName: String!
   rank: Int!
   score: Int!
@@ -133,6 +146,22 @@ enum Platform {
   TIKTOK
 }
 
+type PublicContestConfigModel {
+  contestEndAt: String
+  contestName: String!
+  contestStartAt: String
+  durationAwardVnd: Float!
+  enforceContestWindow: Boolean!
+  manualReviewAll: Boolean!
+  maxSessionsPerDay: Int!
+  minDurationMinutes: Int!
+  projectKeywords: [String!]!
+  projectName: String!
+  rewardPerSessionVnd: Float!
+  submitWindowHours: Int!
+  totalPrizePoolVnd: Float!
+}
+
 type Query {
   adminOverview: AdminOverviewModel!
   adminSubmission(id: String!): SubmissionModel!
@@ -141,6 +170,7 @@ type Query {
   leaderboard(period: String, platform: Platform, search: String, sortBy: String): [LeaderboardEntryModel!]!
   me: UserProfileModel!
   mySubmissions(status: SubmissionStatus): MySubmissionsModel!
+  publicContestConfig: PublicContestConfigModel!
 }
 
 input RegisterGqlInput {
@@ -206,11 +236,19 @@ type SubmissionUserModel {
 }
 
 input UpdateContestConfigGqlInput {
+  contestEndAt: String
+  contestName: String
+  contestStartAt: String
+  durationAwardVnd: Float
+  enforceContestWindow: Boolean
   manualReviewAll: Boolean
   maxSessionsPerDay: Int!
   minDurationMinutes: Int!
   projectKeywords: [String!]!
+  projectName: String
+  rewardPerSessionVnd: Float
   submitWindowHours: Int!
+  totalPrizePoolVnd: Float
 }
 
 type UserProfileModel {

@@ -4,6 +4,14 @@ import {
   leaderboardService,
 } from '@/services/leaderboard.service';
 
+export function usePublicContestConfigQuery() {
+  return useQuery({
+    queryKey: ['public-contest-config'],
+    queryFn: () => leaderboardService.getPublicConfig(),
+    staleTime: 120_000,
+  });
+}
+
 export function useLeaderboardQuery(params: LeaderboardQueryParams = {}) {
   return useQuery({
     queryKey: [

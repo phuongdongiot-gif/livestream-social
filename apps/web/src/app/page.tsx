@@ -4,25 +4,57 @@ import { motion } from 'framer-motion';
 import {
   ArrowRight,
   ArrowUpRight,
+  Banknote,
   CheckCircle2,
-  Clock,
   Flame,
-  ShieldCheck,
-  Sparkles,
+  Gift,
   Trophy,
   UploadCloud,
 } from 'lucide-react';
 import Link from 'next/link';
+import {
+  DEFAULT_CONTEST_NAME,
+  DEFAULT_DURATION_AWARD_VND,
+  DEFAULT_MAX_SESSIONS_PER_DAY,
+  DEFAULT_MIN_DURATION_MINUTES,
+  DEFAULT_PROJECT_NAME,
+  DEFAULT_REWARD_PER_SESSION_VND,
+  DEFAULT_SUBMIT_WINDOW_HOURS,
+  DEFAULT_TOTAL_PRIZE_POOL_VND,
+} from 'shared';
 import { AppShell } from '@/components/app-shell';
-import { useLeaderboardQuery } from '@/hooks/queries/use-leaderboard';
+import { ContestCountdownBanner } from '@/components/features/contest-countdown-banner';
+import {
+  useLeaderboardQuery,
+  usePublicContestConfigQuery,
+} from '@/hooks/queries/use-leaderboard';
 import { useAuth } from '@/lib/auth-context';
 import { cn } from '@/utils/cn';
-import { formatNumber } from '@/utils/format';
+import { formatCompactVnd, formatNumber, formatVnd } from '@/utils/format';
 import { summarizeLeaderboardTotals } from '@/utils/leaderboard';
 
 export default function HomePage() {
   const { user } = useAuth();
-  const { data: topLeaders } = useLeaderboardQuery({ period: 'all' });
+  const { data: topLeaders } = useLeaderboardQuery({
+    period: 'all',
+    sortBy: 'duration',
+  });
+  const { data: publicConfig } = usePublicContestConfigQuery();
+
+  const contestName = publicConfig?.contestName || DEFAULT_CONTEST_NAME;
+  const projectName = publicConfig?.projectName || DEFAULT_PROJECT_NAME;
+  const rewardPerSession =
+    publicConfig?.rewardPerSessionVnd ?? DEFAULT_REWARD_PER_SESSION_VND;
+  const totalPrizePool =
+    publicConfig?.totalPrizePoolVnd ?? DEFAULT_TOTAL_PRIZE_POOL_VND;
+  const durationAward =
+    publicConfig?.durationAwardVnd ?? DEFAULT_DURATION_AWARD_VND;
+  const maxPerDay =
+    publicConfig?.maxSessionsPerDay ?? DEFAULT_MAX_SESSIONS_PER_DAY;
+  const minDuration =
+    publicConfig?.minDurationMinutes ?? DEFAULT_MIN_DURATION_MINUTES;
+  const submitWindowHours =
+    publicConfig?.submitWindowHours ?? DEFAULT_SUBMIT_WINDOW_HOURS;
 
   const previewLeaders = (topLeaders ?? []).slice(0, 3);
   const { totalViews, totalSessions } = summarizeLeaderboardTotals(
@@ -31,7 +63,10 @@ export default function HomePage() {
 
   return (
     <AppShell>
-      <div className="space-y-6 sm:space-y-8">
+      <div className="space-y-5 sm:space-y-7">
+        {/* Live 1-Week Contest Countdown (renders when Admin configures schedule) */}
+        <ContestCountdownBanner config={publicConfig} />
+
         {/* WUFFI-INSPIRED PLAYFUL POP HERO GRID */}
         <section className="grid gap-4 lg:grid-cols-12">
           {/* Left Main Marigold Poster Banner */}
@@ -44,25 +79,29 @@ export default function HomePage() {
             {/* Playful top sticker pills */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#9CE2EB] px-3.5 py-1 text-xs font-black uppercase tracking-wider text-[#4E1313]">
-                <Sparkles className="h-3.5 w-3.5" />
-                AI Chấm Điểm 24/7
+                <Gift className="h-3.5 w-3.5" />
+                Tổng giải {formatCompactVnd(totalPrizePool)}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF9EC9] px-3.5 py-1 text-xs font-black uppercase tracking-wider text-[#4E1313]">
-                Facebook • TikTok
+                TikTok hoặc Facebook
               </span>
             </div>
 
             {/* Oversized Chunky Editorial Display Title (Wuffi Poster Style) */}
             <div className="my-4 sm:my-5 space-y-3">
-              <h1 className="text-3xl sm:text-6xl font-black uppercase tracking-tight text-[#4E1313] leading-[1.02] sm:leading-[0.98]">
-                BÙNG NỔ{' '}
+              <h1 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-[#4E1313] leading-[1.04]">
+                {contestName}{' '}
                 <span className="inline-block rounded-xl sm:rounded-2xl bg-[#FFF9F0] px-2.5 sm:px-3 py-0.5 text-[#4E1313] shadow-xs">
-                  LIVE
+                  {formatVnd(rewardPerSession)}
                 </span>{' '}
-                RINH QUÀ LỚN!
+                / PHIÊN!
               </h1>
               <p className="max-w-xl text-sm sm:text-base font-semibold text-[#4E1313]/85 leading-relaxed">
-                Chụp màn hình ngay trên điện thoại, tải lên 02 ảnh minh chứng trong 30 giây. AI hỗ trợ đọc thời lượng, lượt xem, tương tác để Ban Tổ Chức duyệt và cập nhật bảng vàng nhanh chóng!
+                Chọn 1 trong 2 nền tảng TikTok hoặc Facebook, phát LIVE dự án{' '}
+                <strong>{projectName}</strong> tối thiểu{' '}
+                <strong>{minDuration} phút</strong> để nhận{' '}
+                <strong>{formatVnd(rewardPerSession)}/phiên hợp lệ</strong> và tranh{' '}
+                <strong>Giải Thời lượng {formatVnd(durationAward)}</strong>!
               </p>
             </div>
 
@@ -106,20 +145,20 @@ export default function HomePage() {
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl bg-[#FFF9F0]/10 p-3.5">
-                  <p className="text-2xl sm:text-3xl font-black text-[#FFA928] tabular-nums leading-none">
-                    {formatNumber(totalViews)}
+                <div className="rounded-xl bg-[#FFF9F0]/10 p-3.5">
+                  <p className="text-xl sm:text-2xl font-black text-[#FFA928] tabular-nums leading-none">
+                    {formatVnd(totalSessions * rewardPerSession)}
                   </p>
                   <p className="mt-1.5 text-[11px] font-bold text-[#FFF9F0]/80">
-                    Tổng lượt xem
+                    Thưởng phiên ({formatNumber(totalSessions)} phiên)
                   </p>
                 </div>
-                <div className="rounded-2xl bg-[#FFF9F0]/10 p-3.5">
-                  <p className="text-2xl sm:text-3xl font-black text-[#9CE2EB] tabular-nums leading-none">
-                    {formatNumber(totalSessions)}
+                <div className="rounded-xl bg-[#FFF9F0]/10 p-3.5">
+                  <p className="text-xl sm:text-2xl font-black text-[#9CE2EB] tabular-nums leading-none">
+                    {formatCompactVnd(totalPrizePool)}
                   </p>
                   <p className="mt-1.5 text-[11px] font-bold text-[#FFF9F0]/80">
-                    Phiên hợp lệ
+                    Tổng quỹ giải • {formatNumber(totalViews)} views
                   </p>
                 </div>
               </div>
@@ -129,34 +168,34 @@ export default function HomePage() {
             <div className="col-span-2 lg:col-span-1 grid grid-cols-2 gap-4">
               <div className="pop-card-pink rounded-2xl sm:rounded-[24px] p-4 flex flex-col justify-between min-h-[116px]">
                 <div className="flex items-center justify-between">
-                  <Clock className="h-5 w-5 text-[#4E1313]" />
+                  <Banknote className="h-5 w-5 text-[#4E1313]" />
                   <span className="rounded-full bg-[#FFF9F0] px-2.5 py-0.5 text-[11px] font-black text-[#4E1313] tabular-nums">
-                    3/ngày
+                    {maxPerDay}/ngày
                   </span>
                 </div>
                 <div>
-                  <p className="text-2xl font-black text-[#4E1313] leading-none tabular-nums">
-                    ≥ 90p
+                  <p className="text-xl sm:text-2xl font-black text-[#4E1313] leading-none tabular-nums">
+                    {formatVnd(rewardPerSession)}
                   </p>
                   <p className="mt-1 text-[11px] font-bold text-[#4E1313]/80">
-                    Mỗi phiên LIVE
+                    Mỗi phiên ≥ {minDuration}p
                   </p>
                 </div>
               </div>
 
               <div className="pop-card-aqua rounded-2xl sm:rounded-[24px] p-4 flex flex-col justify-between min-h-[116px]">
                 <div className="flex items-center justify-between">
-                  <ShieldCheck className="h-5 w-5 text-[#4E1313]" />
+                  <Trophy className="h-5 w-5 text-[#4E1313]" />
                   <span className="rounded-full bg-[#FFF9F0] px-2.5 py-0.5 text-[11px] font-black text-[#4E1313] tabular-nums">
-                    24h
+                    Top 1
                   </span>
                 </div>
                 <div>
-                  <p className="text-2xl font-black text-[#4E1313] leading-none">
-                    02 Ảnh
+                  <p className="text-xl sm:text-2xl font-black text-[#4E1313] leading-none tabular-nums">
+                    {formatCompactVnd(durationAward)}
                   </p>
                   <p className="mt-1 text-[11px] font-bold text-[#4E1313]/80">
-                    AI hỗ trợ đọc số
+                    Giải Thời lượng LIVE
                   </p>
                 </div>
               </div>
@@ -167,38 +206,38 @@ export default function HomePage() {
         {/* 3 Playful Step Cards */}
         <section className="grid gap-4 sm:grid-cols-3">
           <div className="pop-card rounded-2xl sm:rounded-[24px] p-5 space-y-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-[#FFA928] text-sm font-black text-[#4E1313]">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFA928] text-sm font-black text-[#4E1313]">
               01
             </span>
             <h2 className="text-base font-black text-[#4E1313]">
-              Bước 1: Nộp link LIVE
+              Bước 1: Nộp link LIVE đang phát
             </h2>
             <p className="text-xs font-medium text-[#4E1313]/75 leading-relaxed">
-              Mỗi phiên LIVE bắt đầu bằng việc nộp link TikTok / Facebook ngay khi lên sóng để ghi nhận phiên thi.
+              Phát LIVE trên <strong>TikTok hoặc Facebook</strong> kèm nội dung dự án <strong>{projectName}</strong> + #hashtag, rồi dán ngay link lên web để ghi nhận.
             </p>
           </div>
 
           <div className="pop-card rounded-2xl sm:rounded-[24px] p-5 space-y-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-[#FF9EC9] text-sm font-black text-[#4E1313]">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF9EC9] text-sm font-black text-[#4E1313]">
               02
             </span>
             <h2 className="text-base font-black text-[#4E1313]">
               Bước 2: Nộp 02 ảnh minh chứng
             </h2>
             <p className="text-xs font-medium text-[#4E1313]/75 leading-relaxed">
-              Sau phiên LIVE (≥ <strong>90 phút</strong>), nộp 1 ảnh có <strong>content / #hashtag</strong> và 1 ảnh tổng kết trong vòng <strong>24 giờ</strong>.
+              Sau phiên LIVE (≥ <strong>{minDuration} phút</strong>), nộp <strong>Ảnh 1</strong> (đang LIVE có nội dung {projectName} &amp; #hashtag) và <strong>Ảnh 2</strong> (báo cáo sau LIVE) trong vòng <strong>{submitWindowHours} giờ</strong>.
             </p>
           </div>
 
           <div className="pop-card rounded-2xl sm:rounded-[24px] p-5 space-y-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-[#9CE2EB] text-sm font-black text-[#4E1313]">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#9CE2EB] text-sm font-black text-[#4E1313]">
               03
             </span>
             <h2 className="text-base font-black text-[#4E1313]">
-              Đủ 3 phiên (6 phần)/ngày
+              Nhận {formatVnd(rewardPerSession)}/phiên &amp; Giải {formatCompactVnd(durationAward)}
             </h2>
             <p className="text-xs font-medium text-[#4E1313]/75 leading-relaxed">
-              Hoàn thành tối đa <strong>3 phiên × 2 bước = 6 phần/ngày</strong> để Ban Tổ Chức duyệt và cộng điểm lên bảng vàng.
+              Tối đa <strong>0{maxPerDay} phiên hợp lệ/ngày</strong>. Tổng hợp bảng xếp hạng &amp; tiền thưởng minh bạch mỗi ngày lúc <strong>19h00</strong>!
             </p>
           </div>
         </section>

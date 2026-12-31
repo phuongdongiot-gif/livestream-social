@@ -5,6 +5,12 @@ export const DEFAULT_MAX_SESSIONS_PER_DAY = 3;
 export const DEFAULT_MIN_DURATION_MINUTES = 90;
 export const DEFAULT_SUBMIT_WINDOW_HOURS = 24;
 export const DEFAULT_MANUAL_REVIEW_ALL = true;
+export const DEFAULT_CONTEST_NAME = 'Cuộc thi Livestream Fenica';
+export const DEFAULT_PROJECT_NAME = 'Fenica';
+export const DEFAULT_REWARD_PER_SESSION_VND = 60_000;
+export const DEFAULT_TOTAL_PRIZE_POOL_VND = 100_000_000;
+export const DEFAULT_DURATION_AWARD_VND = 5_000_000;
+export const DEFAULT_ENFORCE_CONTEST_WINDOW = false;
 
 export const PHASH_MAX_HAMMING_DISTANCE = 5;
 export const AI_MIN_CONFIDENCE_SCORE = 0.8;
@@ -18,10 +24,10 @@ export const ALLOWED_IMAGE_MIME_TYPES = [
 ] as const;
 
 export const DEFAULT_PROJECT_KEYWORDS = [
-  'Livestream Contest',
-  'Cuộc thi Livestream',
-  'Mega Live',
-  'Dự án 2026',
+  '#Fenica',
+  '#canhogiare',
+  '#muanhaTPHCM',
+  '#LivestreamFenica',
 ];
 
 export const QUICK_REJECTION_REASONS = [
@@ -62,4 +68,8 @@ export const VALIDATION_LIMITS = {
   AI_DAILY_CALL_LIMIT_MAX: 100_000,
   AI_DAILY_TOKEN_LIMIT_MAX: 1_000_000_000,
   AI_MONTHLY_COST_LIMIT_USD_MAX: 100_000,
+  CONTEST_NAME_MAX: 120,
+  PROJECT_NAME_MAX: 80,
+  REWARD_VND_MAX: 100_000_000,
+  PRIZE_POOL_VND_MAX: 10_000_000_000,
 } as const;

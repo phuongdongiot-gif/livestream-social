@@ -1,6 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { LeaderboardSortBy, Platform } from 'shared';
+import { ContestConfigService } from '../../application/config/contest-config.service';
 import {
   LeaderboardPeriod,
   LeaderboardService,
@@ -9,7 +10,19 @@ import {
 @ApiTags('Leaderboard')
 @Controller('leaderboard')
 export class LeaderboardController {
-  constructor(private readonly leaderboardService: LeaderboardService) {}
+  constructor(
+    private readonly leaderboardService: LeaderboardService,
+    private readonly configService: ContestConfigService,
+  ) {}
+
+  @Get('config')
+  @ApiOperation({
+    summary:
+      'Lấy cấu hình công khai của cuộc thi (giải thưởng, #hashtag, thời gian thi)',
+  })
+  getPublicConfig() {
+    return this.configService.getPublicConfig();
+  }
 
   @Get()
   @ApiOperation({

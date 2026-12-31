@@ -25,9 +25,19 @@ import {
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, SubmissionDto, SubmissionStatus } from 'shared';
+import {
+  DEFAULT_PROJECT_NAME,
+  DEFAULT_REWARD_PER_SESSION_VND,
+  Platform,
+  SubmissionDto,
+  SubmissionStatus,
+} from 'shared';
 import { toast } from 'sonner';
 import { AppShell } from '@/components/app-shell';
+import {
+  ContestCountdownBanner,
+  getContestWindowState,
+} from '@/components/features/contest-countdown-banner';
 import { ImageDropzone } from '@/components/features/image-dropzone';
 import { SubmitPageSkeleton } from '@/components/features/page-skeletons';
 import { ProcessingOverlay } from '@/components/features/processing-overlay';
@@ -37,6 +47,7 @@ import { Input, Label } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { PlatformIcon } from '@/components/ui/platform-icon';
 import { SegmentedProgress } from '@/components/ui/segmented-progress';
+import { usePublicContestConfigQuery } from '@/hooks/queries/use-leaderboard';
 import {
   useMySubmissionsQuery,
   useRegisterLiveLinkMutation,
@@ -48,7 +59,7 @@ import { buildLoginRedirectUrl } from '@/utils/auth-redirect';
 import { cn } from '@/utils/cn';
 import { formatVnDateTime } from '@/utils/date';
 import { ApiError } from '@/utils/error';
-import { formatDuration, formatNumber } from '@/utils/format';
+import { formatDuration, formatNumber, formatVnd } from '@/utils/format';
 import { getSafeExternalUrl } from '@/utils/url';
 
 function SubmitPageContent() {
@@ -58,8 +69,14 @@ function SubmitPageContent() {
   const requestedSlotParam = searchParams.get('slot');
 
   const { data: myData } = useMySubmissionsQuery(undefined, !!user);
+  const { data: publicConfig } = usePublicContestConfigQuery();
   const registerLinkMutation = useRegisterLiveLinkMutation();
   const submitProofMutation = useSubmitProofMutation();
+
+  const projectName = publicConfig?.projectName || DEFAULT_PROJECT_NAME;
+  const rewardPerSession =
+    publicConfig?.rewardPerSessionVnd ?? DEFAULT_REWARD_PER_SESSION_VND;
+  const windowState = getContestWindowState(publicConfig);
 
   const maxPerDay = myData?.maxPerDay ?? 3;
   const totalStepsPerDay = myData?.totalStepsPerDay ?? maxPerDay * 2;
@@ -362,7 +379,9 @@ function SubmitPageContent() {
 
   return (
     <AppShell>
-      <div className="grid gap-5 lg:grid-cols-12 items-start min-w-0">
+      <div className="space-y-4">
+        <ContestCountdownBanner config={publicConfig} compact />
+        <div className="grid gap-5 lg:grid-cols-12 items-start min-w-0">
         {/* LEFT COLUMN (4/12): 6-Part Daily Progress Tracker + Quick-Copy Hashtags (Below Form on Mobile so Form is Above the Fold!) */}
         <aside className="order-2 lg:order-1 lg:col-span-4 space-y-4 lg:sticky lg:top-24 min-w-0">
           <section className="pop-card-marigold rounded-2xl sm:rounded-[26px] p-4 sm:p-6 space-y-4">
@@ -594,6 +613,16 @@ function SubmitPageContent() {
                 {completedStepsToday}/{totalStepsPerDay} phần
               </span>
             </div>
+
+            {rewardPerSession > 0 && (
+              <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200/80 px-3 py-1.5 text-[11px] font-extrabold text-emerald-900">
+                <span>
+                  Mỗi phiên LIVE hợp lệ (≥ {publicConfig?.minDurationMinutes ?? 90} phút) về dự án{' '}
+                  <strong>{projectName}</strong> nhận ngay{' '}
+                  <strong className="text-emerald-700">+{formatVnd(rewardPerSession)}</strong>
+                </span>
+              </div>
+            )}
 
             <div className="grid grid-cols-3 gap-1.5 rounded-xl sm:rounded-full bg-[#FFF9F0] border-2 border-[#4E1313]/10 p-1 w-full sm:w-auto sm:inline-grid">
               {Array.from({ length: maxPerDay }).map((_, idx) => {
@@ -839,7 +868,10 @@ function SubmitPageContent() {
                   type="submit"
                   size="lg"
                   className="flex-1 h-12 sm:h-14 rounded-xl sm:rounded-full bg-[#4E1313] text-[#FFF9F0] text-sm sm:text-base font-black shadow-[0_10px_24px_rgba(78,19,19,0.22)] hover:bg-[#6A1B1B]"
-                  disabled={registerLinkMutation.isPending}
+                  disabled={
+                    registerLinkMutation.isPending ||
+                    windowState.isLockedForSubmit
+                  }
                   data-testid="submit-link-btn"
                 >
                   {registerLinkMutation.isPending ? (
@@ -925,8 +957,8 @@ function SubmitPageContent() {
                   <ImageDropzone
                     id="inLiveImage"
                     title="Ảnh 1: Đang phát LIVE"
-                    badgeText="Content / #Hashtag"
-                    guide="Ảnh chụp màn hình lúc đang phát LIVE, thấy rõ tiêu đề/content, bình luận ghim hoặc #hashtag về dự án (không cần ghép banner)."
+                    badgeText={`Dự án ${projectName}`}
+                    guide={`Ảnh chụp màn hình lúc đang phát LIVE, hiển thị người tham gia và bên dưới có mô tả nội dung dự án ${projectName} kèm #hashtag theo yêu cầu.`}
                     icon={<Camera className="h-5 w-5" />}
                     file={inLive.file}
                     previewUrl={inLive.previewUrl}
@@ -952,7 +984,9 @@ function SubmitPageContent() {
                 type="submit"
                 size="lg"
                 className="w-full h-12 sm:h-14 rounded-xl sm:rounded-full bg-[#4E1313] text-[#FFF9F0] text-sm sm:text-base font-black shadow-[0_10px_24px_rgba(78,19,19,0.22)] hover:bg-[#6A1B1B]"
-                disabled={submitProofMutation.isPending}
+                disabled={
+                  submitProofMutation.isPending || windowState.isLockedForSubmit
+                }
                 data-testid="submit-livestream-btn"
               >
                 {submitProofMutation.isPending ? (
@@ -1050,6 +1084,7 @@ function SubmitPageContent() {
             </div>
           )}
         </section>
+      </div>
       </div>
 
       {/* Real Upload Progress + 3-step AI Processing Overlay */}

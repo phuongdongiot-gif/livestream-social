@@ -9,6 +9,10 @@ export const ADMIN_OVERVIEW_QUERY = /* GraphQL */ `
       approvalRate
       approvedCount
       rejectedCount
+      rewardPerSessionVnd
+      totalPrizePoolVnd
+      estimatedDisbursedVnd
+      remainingPrizePoolVnd
       dailyChart {
         date
         total
@@ -69,11 +73,19 @@ export const CONTEST_CONFIG_QUERY = /* GraphQL */ `
   query ContestConfig {
     contestConfig {
       id
+      contestName
+      projectName
       maxSessionsPerDay
       minDurationMinutes
       submitWindowHours
       projectKeywords
       manualReviewAll
+      rewardPerSessionVnd
+      totalPrizePoolVnd
+      durationAwardVnd
+      contestStartAt
+      contestEndAt
+      enforceContestWindow
       updatedAt
     }
   }
@@ -83,11 +95,19 @@ export const UPDATE_CONTEST_CONFIG_MUTATION = /* GraphQL */ `
   mutation UpdateContestConfig($input: UpdateContestConfigGqlInput!) {
     updateContestConfig(input: $input) {
       id
+      contestName
+      projectName
       maxSessionsPerDay
       minDurationMinutes
       submitWindowHours
       projectKeywords
       manualReviewAll
+      rewardPerSessionVnd
+      totalPrizePoolVnd
+      durationAwardVnd
+      contestStartAt
+      contestEndAt
+      enforceContestWindow
       updatedAt
     }
   }

@@ -1,3 +1,23 @@
+export const PUBLIC_CONTEST_CONFIG_QUERY = /* GraphQL */ `
+  query PublicContestConfig {
+    publicContestConfig {
+      contestName
+      projectName
+      maxSessionsPerDay
+      minDurationMinutes
+      submitWindowHours
+      projectKeywords
+      manualReviewAll
+      rewardPerSessionVnd
+      totalPrizePoolVnd
+      durationAwardVnd
+      contestStartAt
+      contestEndAt
+      enforceContestWindow
+    }
+  }
+`;
+
 export const LEADERBOARD_QUERY = /* GraphQL */ `
   query Leaderboard(
     $period: String
@@ -20,6 +40,7 @@ export const LEADERBOARD_QUERY = /* GraphQL */ `
       totalInteractions
       totalDurationMinutes
       score
+      estimatedRewardVnd
     }
   }
 `;

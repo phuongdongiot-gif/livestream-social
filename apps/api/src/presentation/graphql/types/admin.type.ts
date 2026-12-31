@@ -54,6 +54,18 @@ export class AdminOverviewModel {
   @Field(() => Int)
   rejectedCount: number;
 
+  @Field(() => Float, { nullable: true })
+  rewardPerSessionVnd?: number;
+
+  @Field(() => Float, { nullable: true })
+  totalPrizePoolVnd?: number;
+
+  @Field(() => Float, { nullable: true })
+  estimatedDisbursedVnd?: number;
+
+  @Field(() => Float, { nullable: true })
+  remainingPrizePoolVnd?: number;
+
   @Field(() => [DailyStatsPointModel])
   dailyChart: DailyStatsPointModel[];
 }
@@ -81,6 +93,12 @@ export class ContestConfigModel {
   @Field()
   id: string;
 
+  @Field(() => String, { nullable: true })
+  contestName?: string;
+
+  @Field(() => String, { nullable: true })
+  projectName?: string;
+
   @Field(() => Int)
   maxSessionsPerDay: number;
 
@@ -96,8 +114,68 @@ export class ContestConfigModel {
   @Field()
   manualReviewAll: boolean;
 
+  @Field(() => Float, { nullable: true })
+  rewardPerSessionVnd?: number;
+
+  @Field(() => Float, { nullable: true })
+  totalPrizePoolVnd?: number;
+
+  @Field(() => Float, { nullable: true })
+  durationAwardVnd?: number;
+
+  @Field(() => String, { nullable: true })
+  contestStartAt?: string | null;
+
+  @Field(() => String, { nullable: true })
+  contestEndAt?: string | null;
+
+  @Field(() => Boolean, { nullable: true })
+  enforceContestWindow?: boolean;
+
   @Field()
   updatedAt: string;
+}
+
+@ObjectType()
+export class PublicContestConfigModel {
+  @Field()
+  contestName: string;
+
+  @Field()
+  projectName: string;
+
+  @Field(() => Int)
+  maxSessionsPerDay: number;
+
+  @Field(() => Int)
+  minDurationMinutes: number;
+
+  @Field(() => Int)
+  submitWindowHours: number;
+
+  @Field(() => [String])
+  projectKeywords: string[];
+
+  @Field()
+  manualReviewAll: boolean;
+
+  @Field(() => Float)
+  rewardPerSessionVnd: number;
+
+  @Field(() => Float)
+  totalPrizePoolVnd: number;
+
+  @Field(() => Float)
+  durationAwardVnd: number;
+
+  @Field(() => String, { nullable: true })
+  contestStartAt: string | null;
+
+  @Field(() => String, { nullable: true })
+  contestEndAt: string | null;
+
+  @Field()
+  enforceContestWindow: boolean;
 }
 
 @ObjectType()
@@ -194,6 +272,18 @@ export class AdminReviewGqlInput {
 
 @InputType()
 export class UpdateContestConfigGqlInput {
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(VALIDATION_LIMITS.CONTEST_NAME_MAX)
+  contestName?: string;
+
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(VALIDATION_LIMITS.PROJECT_NAME_MAX)
+  projectName?: string;
+
   @Field(() => Int)
   @IsInt()
   @Min(VALIDATION_LIMITS.MAX_SESSIONS_PER_DAY_MIN)
@@ -222,4 +312,40 @@ export class UpdateContestConfigGqlInput {
   @IsOptional()
   @IsBoolean()
   manualReviewAll?: boolean;
+
+  @Field(() => Float, { nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(VALIDATION_LIMITS.REWARD_VND_MAX)
+  rewardPerSessionVnd?: number;
+
+  @Field(() => Float, { nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(VALIDATION_LIMITS.PRIZE_POOL_VND_MAX)
+  totalPrizePoolVnd?: number;
+
+  @Field(() => Float, { nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(VALIDATION_LIMITS.PRIZE_POOL_VND_MAX)
+  durationAwardVnd?: number;
+
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
+  contestStartAt?: string | null;
+
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
+  contestEndAt?: string | null;
+
+  @Field(() => Boolean, { nullable: true })
+  @IsOptional()
+  @IsBoolean()
+  enforceContestWindow?: boolean;
 }

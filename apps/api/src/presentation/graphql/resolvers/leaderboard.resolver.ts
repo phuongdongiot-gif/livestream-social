@@ -1,14 +1,26 @@
 import { Args, Query, Resolver } from '@nestjs/graphql';
 import { LeaderboardSortBy, Platform } from 'shared';
+import { ContestConfigService } from '../../../application/config/contest-config.service';
 import {
   LeaderboardPeriod,
   LeaderboardService,
 } from '../../../application/leaderboard/leaderboard.service';
-import { LeaderboardEntryModel } from '../graphql.types';
+import {
+  LeaderboardEntryModel,
+  PublicContestConfigModel,
+} from '../graphql.types';
 
 @Resolver()
 export class LeaderboardResolver {
-  constructor(private readonly leaderboardService: LeaderboardService) {}
+  constructor(
+    private readonly leaderboardService: LeaderboardService,
+    private readonly configService: ContestConfigService,
+  ) {}
+
+  @Query(() => PublicContestConfigModel)
+  publicContestConfig() {
+    return this.configService.getPublicConfig();
+  }
 
   @Query(() => [LeaderboardEntryModel])
   leaderboard(
