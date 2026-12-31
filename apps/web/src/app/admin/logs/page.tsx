@@ -271,7 +271,7 @@ export default function AdminLogsPage() {
 
   return (
     <AdminShell>
-      <div className="space-y-6 pb-10">
+      <div className="space-y-6 pb-10 min-w-0">
         {/* Header Row */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1.5">
@@ -573,7 +573,7 @@ export default function AdminLogsPage() {
         )}
 
         {/* AI Quota Guard & Auto-Pause Circuit Breaker Settings Card */}
-        <section className="rounded-3xl bg-white border border-slate-200/70 p-5 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] space-y-5">
+        <section className="rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] min-w-0 overflow-hidden space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-bold text-[#111318] flex items-center gap-2">
@@ -903,8 +903,8 @@ export default function AdminLogsPage() {
         </section>
 
         {/* 2-Column Analytics: 14-Day Chart + Top Endpoints */}
-        <div className="grid gap-5 lg:grid-cols-12">
-          <div className="lg:col-span-7 rounded-3xl bg-white border border-slate-200/70 p-5 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] space-y-4">
+        <div className="grid gap-5 lg:grid-cols-12 min-w-0">
+          <div className="lg:col-span-7 min-w-0 overflow-hidden rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#111318] flex items-center gap-2">
@@ -943,7 +943,7 @@ export default function AdminLogsPage() {
               </div>
             </div>
 
-            <div className="h-64 w-full">
+            <div className="h-64 w-full min-w-0 overflow-hidden">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
@@ -1004,7 +1004,7 @@ export default function AdminLogsPage() {
           </div>
 
           {/* Top Endpoints */}
-          <div className="lg:col-span-5 rounded-3xl bg-white border border-slate-200/70 p-5 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] space-y-4">
+          <div className="lg:col-span-5 min-w-0 overflow-hidden rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] space-y-4">
             <div>
               <h2 className="text-base font-bold text-[#111318]">
                 Top Endpoint được gọi nhiều nhất
@@ -1019,22 +1019,22 @@ export default function AdminLogsPage() {
                 Chưa có dữ liệu request API nào được ghi nhận.
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-2.5 min-w-0">
                 {overview.api.topEndpoints.map((ep) => (
                   <div
                     key={`${ep.method}-${ep.path}`}
-                    className="flex items-center justify-between gap-2 rounded-2xl bg-slate-50/90 border border-slate-200/60 px-3.5 py-2.5"
+                    className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 rounded-2xl bg-slate-50/90 border border-slate-200/60 px-3 py-2.5 sm:px-3.5 min-w-0"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
                       <MethodPill method={ep.method} />
                       <span
                         title={ep.path}
-                        className="text-xs font-bold text-[#111318] truncate"
+                        className="text-xs font-bold text-[#111318] truncate min-w-0 flex-1"
                       >
                         {ep.path}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0 text-[11px] font-bold tabular-nums">
+                    <div className="flex items-center justify-end sm:justify-start gap-2 shrink-0 text-[11px] font-bold tabular-nums">
                       <span className="text-slate-900">
                         {formatNumber(ep.count)} lần
                       </span>
@@ -1054,7 +1054,7 @@ export default function AdminLogsPage() {
         </div>
 
         {/* Live Log Explorer */}
-        <div className="rounded-3xl bg-white border border-slate-200/70 p-5 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] space-y-5">
+        <div className="rounded-3xl bg-white border border-slate-200/70 p-4 sm:p-6 shadow-[0_8px_28px_rgba(17,19,24,0.04)] min-w-0 overflow-hidden space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Tabs
               value={activeLogTab}

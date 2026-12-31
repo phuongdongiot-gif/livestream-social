@@ -126,7 +126,7 @@ export function AdminShell({
     <div className="theme-admin min-h-screen flex flex-col pb-12">
       <RouteProgressBar active={isNavigating} variant="admin" />
       {/* Top Bar matching Reference Image 2 (Logo left, Pill Tabs center with Black Active Pill, Icons + Avatar right) */}
-      <header className="sticky top-0 z-40 px-4 pt-3 pb-2 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-40 px-4 pt-3 pb-2.5 sm:px-6 lg:px-8 bg-[#f6f8fc]/90 backdrop-blur-md border-b border-slate-200/50 lg:bg-transparent lg:backdrop-blur-none lg:border-b-0">
         <div className="mx-auto max-w-[1380px] space-y-2.5">
           <div className="flex h-14 items-center justify-between gap-3">
             {/* Minimal Black Square Brand Mark (Image 2 Style) */}
