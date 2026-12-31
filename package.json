@@ -14,7 +14,10 @@
     "db:generate": "pnpm --filter api db:generate",
     "db:migrate": "pnpm --filter api db:migrate",
     "db:seed": "pnpm --filter api db:seed",
-    "tunnel:api": "powershell -ExecutionPolicy Bypass -File scripts/start-backend-tunnel.ps1"
+    "tunnel:api": "powershell -ExecutionPolicy Bypass -File scripts/start-backend-tunnel.ps1",
+    "tunnel:named": "powershell -ExecutionPolicy Bypass -File scripts/start-named-tunnel.ps1",
+    "tunnel:install": "powershell -ExecutionPolicy Bypass -File scripts/install-named-tunnel-service.ps1",
+    "tunnel:uninstall": "powershell -ExecutionPolicy Bypass -File scripts/uninstall-named-tunnel-service.ps1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

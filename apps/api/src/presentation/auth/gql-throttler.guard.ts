@@ -4,6 +4,23 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 
 @Injectable()
 export class GqlThrottlerGuard extends ThrottlerGuard {
+  protected async getTracker(req: Record<string, unknown>): Promise<string> {
+    const headers = (req?.headers ?? {}) as Record<string, string | string[] | undefined>;
+    const cfIp = headers['cf-connecting-ip'];
+    if (typeof cfIp === 'string' && cfIp.trim()) {
+      return cfIp.trim();
+    }
+    const xff = headers['x-forwarded-for'];
+    if (typeof xff === 'string' && xff.trim()) {
+      return xff.split(',')[0].trim();
+    }
+    const ips = req?.ips;
+    if (Array.isArray(ips) && typeof ips[0] === 'string' && ips[0]) {
+      return ips[0];
+    }
+    return typeof req?.ip === 'string' && req.ip ? req.ip : 'unknown';
+  }
+
   getRequestResponse(context: ExecutionContext) {
     if (context.getType<string>() === 'graphql') {
       const gqlCtx = GqlExecutionContext.create(context);

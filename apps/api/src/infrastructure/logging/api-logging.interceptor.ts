@@ -99,6 +99,9 @@ export class ApiLoggingInterceptor implements NestInterceptor {
     };
 
     const clientIp =
+      (typeof req?.headers?.['cf-connecting-ip'] === 'string'
+        ? req.headers['cf-connecting-ip'].trim()
+        : null) ||
       (typeof req?.headers?.['x-forwarded-for'] === 'string'
         ? req.headers['x-forwarded-for'].split(',')[0].trim()
         : null) ||

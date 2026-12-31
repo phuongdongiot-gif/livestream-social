@@ -72,6 +72,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
     ) {
       const msgText = Array.isArray(message) ? message.join('; ') : message;
       const ip =
+        (typeof request.headers['cf-connecting-ip'] === 'string'
+          ? request.headers['cf-connecting-ip'].trim()
+          : null) ||
         (typeof request.headers['x-forwarded-for'] === 'string'
           ? request.headers['x-forwarded-for'].split(',')[0].trim()
           : null) ||
