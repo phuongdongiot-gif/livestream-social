@@ -18,7 +18,7 @@ function matchesAllowedCorsOrigin(origin: string, patterns: string[]): boolean {
     if (pattern.includes('*')) {
       const escaped = pattern
         .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-        .replace(/\\\*/g, '[a-zA-Z0-9-]+');
+        .replace(/\*/g, '[a-zA-Z0-9-]+');
       if (new RegExp(`^${escaped}$`, 'i').test(origin)) {
         return true;
       }
