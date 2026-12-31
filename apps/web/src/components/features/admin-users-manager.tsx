@@ -270,47 +270,47 @@ export function AdminUsersManager({ enabled = true }: { enabled?: boolean }) {
           <p className="text-2xl sm:text-3xl font-black text-[#111318] tabular-nums">
             {formatNumber(stats.total)}
           </p>
-          <p className="text-[11px] font-semibold text-indigo-950/70 truncate">
-            Khớp bộ lọc hiện tại
+          <p className="text-[11px] font-semibold text-indigo-950/70">
+            Theo bộ lọc hiện tại
           </p>
         </div>
 
         <div className="rounded-3xl bg-[#ECFDF5] border border-emerald-200/60 p-3.5 sm:p-5 space-y-1.5 min-w-0">
           <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-bold text-emerald-900/75">
-            <span className="truncate">Thí sinh (Sales)</span>
+            <span>Thí sinh (Sales)</span>
             <UserCheck className="h-4 w-4 shrink-0 text-emerald-600" />
           </div>
           <p className="text-2xl sm:text-3xl font-black text-[#111318] tabular-nums">
             {formatNumber(stats.contestants)}
           </p>
-          <p className="text-[11px] font-semibold text-emerald-950/70 truncate">
+          <p className="text-[11px] font-semibold text-emerald-950/70">
             Tài khoản thi đấu
           </p>
         </div>
 
         <div className="rounded-3xl bg-[#FFF7ED] border border-amber-200/70 p-3.5 sm:p-5 space-y-1.5 min-w-0">
           <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-bold text-amber-900/75">
-            <span className="truncate">Quản trị viên</span>
+            <span>Quản trị viên</span>
             <ShieldCheck className="h-4 w-4 shrink-0 text-amber-600" />
           </div>
           <p className="text-2xl sm:text-3xl font-black text-[#111318] tabular-nums">
             {formatNumber(stats.admins)}
           </p>
-          <p className="text-[11px] font-semibold text-amber-950/70 truncate">
-            Quyền hậu kiểm &amp; cấu hình
+          <p className="text-[11px] font-semibold text-amber-950/70">
+            Quyền quản trị
           </p>
         </div>
 
         <div className="rounded-3xl bg-[#F0F9FF] border border-sky-200/60 p-3.5 sm:p-5 space-y-1.5 min-w-0">
           <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-bold text-sky-900/75">
-            <span className="truncate">Đã nộp bài</span>
+            <span>Đã nộp bài</span>
             <FileCheck2 className="h-4 w-4 shrink-0 text-sky-600" />
           </div>
           <p className="text-2xl sm:text-3xl font-black text-[#111318] tabular-nums">
             {formatNumber(stats.activeSubmitters)}
           </p>
-          <p className="text-[11px] font-semibold text-sky-950/70 truncate">
-            Có ít nhất 1 phiên LIVE
+          <p className="text-[11px] font-semibold text-sky-950/70">
+            Đã có phiên LIVE
           </p>
         </div>
       </div>
@@ -429,10 +429,10 @@ export function AdminUsersManager({ enabled = true }: { enabled?: boolean }) {
                     className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3.5 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2.5">
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
                         <div
                           className={cn(
-                            'flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-sm font-extrabold',
+                            'mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-sm font-extrabold',
                             u.role === UserRole.ADMIN
                               ? 'bg-[#111318] text-white'
                               : 'bg-[#D7D9FF] text-[#141628]',
@@ -440,40 +440,43 @@ export function AdminUsersManager({ enabled = true }: { enabled?: boolean }) {
                         >
                           {u.fullName.charAt(0).toUpperCase()}
                         </div>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <p className="text-sm font-bold text-[#111318] truncate">
-                              {u.fullName}
-                            </p>
-                            {isSelf && (
-                              <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-extrabold text-indigo-800">
-                                Bạn
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5 tabular-nums">
-                            <Phone className="h-3 w-3 shrink-0" />
-                            <strong className="text-slate-700">{u.phone}</strong>
-                            {u.employeeCode ? ` • ${u.employeeCode}` : ''}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-bold text-[#111318] leading-snug break-words">
+                            {u.fullName}
+                          </p>
+                          <p className="text-xs text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 tabular-nums">
+                            <span className="inline-flex items-center gap-1">
+                              <Phone className="h-3 w-3 shrink-0" />
+                              <strong className="text-slate-700">{u.phone}</strong>
+                            </span>
+                            {u.employeeCode ? (
+                              <span>• {u.employeeCode}</span>
+                            ) : null}
                           </p>
                         </div>
                       </div>
 
-                      <Badge
-                        variant={
-                          u.role === UserRole.ADMIN ? 'default' : 'secondary'
-                        }
-                        className="shrink-0"
-                      >
-                        {u.role === UserRole.ADMIN ? (
-                          <span className="inline-flex items-center gap-1">
-                            <ShieldCheck className="h-3 w-3" />
-                            Admin
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <Badge
+                          variant={
+                            u.role === UserRole.ADMIN ? 'default' : 'secondary'
+                          }
+                        >
+                          {u.role === UserRole.ADMIN ? (
+                            <span className="inline-flex items-center gap-1">
+                              <ShieldCheck className="h-3 w-3" />
+                              Admin
+                            </span>
+                          ) : (
+                            'Thí sinh'
+                          )}
+                        </Badge>
+                        {isSelf && (
+                          <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-extrabold text-indigo-800">
+                            Đang dùng
                           </span>
-                        ) : (
-                          'Thí sinh'
                         )}
-                      </Badge>
+                      </div>
                     </div>
 
                     <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 tabular-nums border-t border-slate-200/70 pt-2">

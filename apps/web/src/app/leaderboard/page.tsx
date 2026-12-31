@@ -235,7 +235,8 @@ export default function LeaderboardPage() {
                   indicatorClassName="bg-[#4E1313] shadow-xs"
                   className="text-[#4E1313]/70 hover:text-[#4E1313] data-[state=active]:text-[#FFA928]"
                 >
-                  Toàn cuộc thi
+                  <span className="sm:hidden">Tất cả</span>
+                  <span className="hidden sm:inline">Toàn cuộc thi</span>
                 </TabsTrigger>
               </TabsList>
             </Tabs>

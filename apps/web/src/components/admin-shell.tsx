@@ -1,18 +1,21 @@
 'use client';
 
-import { LayoutGroup, motion } from 'framer-motion';
+import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import {
   Activity,
   ArrowLeft,
   Bell,
   CheckSquare,
+  ChevronRight,
   LayoutDashboard,
+  LayoutGrid,
   ListFilter,
   Loader2,
   LogOut,
   Settings,
   ShieldAlert,
   Users,
+  X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -30,12 +33,15 @@ import { cn } from '@/utils/cn';
 
 const ADMIN_NAV = [
   { href: '/admin', label: 'Tổng quan', mobileLabel: 'Tổng quan', icon: LayoutDashboard },
-  { href: '/admin/review', label: 'Duyệt bài', mobileLabel: 'Duyệt', icon: CheckSquare, hasBadge: true },
+  { href: '/admin/review', label: 'Duyệt bài', mobileLabel: 'Duyệt bài', icon: CheckSquare, hasBadge: true },
   { href: '/admin/submissions', label: 'Bài nộp', mobileLabel: 'Bài nộp', icon: ListFilter },
   { href: '/admin/users', label: 'Tài khoản', mobileLabel: 'Tài khoản', icon: Users },
-  { href: '/admin/logs', label: 'API & Log', mobileLabel: 'Log', icon: Activity },
+  { href: '/admin/logs', label: 'API & Log', mobileLabel: 'API & Log', icon: Activity },
   { href: '/admin/settings', label: 'Thể lệ', mobileLabel: 'Cài đặt', icon: Settings },
 ];
+
+const MOBILE_PRIMARY_NAV = ADMIN_NAV.slice(0, 4);
+const MOBILE_SECONDARY_ROUTES = new Set(['/admin/logs', '/admin/settings']);
 
 export function AdminShell({
   children,
@@ -49,9 +55,11 @@ export function AdminShell({
   const router = useRouter();
   const alreadyMounted = useIsShellMounted();
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
   useEffect(() => {
     setPendingHref(null);
+    setMoreMenuOpen(false);
   }, [pathname]);
 
   useEffect(() => {
@@ -127,8 +135,11 @@ export function AdminShell({
   const currentNavItem =
     ADMIN_NAV.find((item) => item.href === activePathname) ?? ADMIN_NAV[0];
 
+  const isMoreRouteActive =
+    MOBILE_SECONDARY_ROUTES.has(activePathname) || moreMenuOpen;
+
   return (
-    <div className="theme-admin min-h-screen flex flex-col pb-24 lg:pb-12">
+    <div className="theme-admin min-h-screen flex flex-col pb-28 lg:pb-12">
       <RouteProgressBar active={isNavigating} variant="admin" />
       {/* Top Bar: Slim 1-row on Mobile (Bottom Tab Bar handles navigation), Full Pill Nav on Desktop */}
       <header className="sticky top-0 z-40 px-4 py-2.5 sm:px-6 lg:px-8 lg:pt-3 lg:pb-2 bg-[#f6f8fc]/92 backdrop-blur-md border-b border-slate-200/60 lg:bg-transparent lg:backdrop-blur-none lg:border-b-0">
@@ -310,25 +321,167 @@ export function AdminShell({
         </main>
       </div>
 
-      {/* Mobile Floating Bottom Tab Bar (Thumb-Friendly 52px Touch Targets + Live Badge) */}
+      {/* Mobile Expandable Bottom Sheet for "Thêm" (API & Log, Thể lệ, Trang thí sinh, Đăng xuất) */}
+      <AnimatePresence>
+        {moreMenuOpen && (
+          <div className="fixed inset-0 z-40 lg:hidden">
+            <motion.button
+              type="button"
+              aria-label="Đóng menu mở rộng"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              onClick={() => setMoreMenuOpen(false)}
+              className="absolute inset-0 bg-[#111318]/40 backdrop-blur-[2px]"
+            />
+            <motion.div
+              role="dialog"
+              aria-label="Menu quản trị mở rộng"
+              initial={{ opacity: 0, y: 24, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 20, scale: 0.97 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+              className="absolute inset-x-3 bottom-[84px] mx-auto max-w-md rounded-[28px] border border-slate-200/90 bg-white/98 p-4 shadow-[0_20px_50px_rgba(17,19,24,0.22)] backdrop-blur-xl space-y-3"
+              style={{
+                marginBottom: 'env(safe-area-inset-bottom, 0px)',
+              }}
+            >
+              <div className="flex items-center justify-between px-1">
+                <div>
+                  <p className="text-sm font-extrabold text-[#111318]">
+                    Menu quản trị mở rộng
+                  </p>
+                  <p className="text-[11px] font-medium text-slate-500">
+                    {user.fullName} • {user.phone}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMoreMenuOpen(false)}
+                  aria-label="Đóng"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 active:scale-95"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {[
+                  {
+                    href: '/admin/logs',
+                    title: 'Giám sát API & Nhật ký',
+                    desc: 'Gemini AI, Quota, Test 4 dịch vụ & Log',
+                    icon: Activity,
+                    iconBg: 'bg-indigo-100 text-indigo-700',
+                  },
+                  {
+                    href: '/admin/settings',
+                    title: 'Cài đặt Thể lệ & #Hashtag',
+                    desc: 'Số phiên/ngày, thời lượng & chế độ duyệt',
+                    icon: Settings,
+                    iconBg: 'bg-amber-100 text-amber-800',
+                  },
+                  {
+                    href: '/submit',
+                    title: 'Chuyển sang Trang thí sinh',
+                    desc: 'Xem giao diện nộp bài và bảng xếp hạng',
+                    icon: ArrowLeft,
+                    iconBg: 'bg-emerald-100 text-emerald-800',
+                  },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  const active = activePathname === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      prefetch={false}
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        if (item.href.startsWith('/admin')) {
+                          setPendingHref(item.href);
+                        }
+                      }}
+                      className={cn(
+                        'flex min-h-[56px] items-center justify-between gap-3 rounded-2xl border p-3 transition-all active:scale-[0.98]',
+                        active
+                          ? 'border-[#111318] bg-[#111318] text-white'
+                          : 'border-slate-200/80 bg-slate-50/80 text-[#111318] hover:bg-slate-100',
+                      )}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={cn(
+                            'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+                            active ? 'bg-white/15 text-white' : item.iconBg,
+                          )}
+                        >
+                          <Icon className="h-5 w-5" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-extrabold truncate">
+                            {item.title}
+                          </p>
+                          <p
+                            className={cn(
+                              'text-[11px] truncate',
+                              active ? 'text-white/75' : 'text-slate-500',
+                            )}
+                          >
+                            {item.desc}
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronRight
+                        className={cn(
+                          'h-4 w-4 shrink-0',
+                          active ? 'text-white/75' : 'text-slate-400',
+                        )}
+                      />
+                    </Link>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreMenuOpen(false);
+                    handleLogout();
+                  }}
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50/80 px-4 text-xs font-extrabold text-rose-700 hover:bg-rose-100 active:scale-[0.98] transition-all"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Đăng xuất tài khoản
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Mobile Floating Bottom Tab Bar (Airy 5-Item Layout: 4 Core + "Thêm" Sheet) */}
       <LayoutGroup id="admin-mobile-bottom-nav-group">
         <nav
           aria-label="Điều hướng quản trị di động"
-          className="fixed inset-x-3 bottom-3 z-40 lg:hidden"
+          className="fixed inset-x-3 bottom-3 z-50 lg:hidden"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
-          <div className="mx-auto grid max-w-md grid-cols-6 gap-0.5 rounded-[26px] border border-slate-200/80 bg-white/95 p-1.5 shadow-[0_14px_38px_rgba(17,19,24,0.16)] backdrop-blur-xl">
-            {ADMIN_NAV.map((item) => {
+          <div className="mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[26px] border border-slate-200/85 bg-white/95 p-1.5 shadow-[0_14px_38px_rgba(17,19,24,0.16)] backdrop-blur-xl">
+            {MOBILE_PRIMARY_NAV.map((item) => {
               const Icon = item.icon;
-              const active = activePathname === item.href;
+              const active = !moreMenuOpen && activePathname === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   prefetch={false}
-                  onClick={() => setPendingHref(item.href)}
+                  onClick={() => {
+                    setMoreMenuOpen(false);
+                    setPendingHref(item.href);
+                  }}
                   className={cn(
-                    'relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-[20px] px-0.5 text-[9.5px] font-bold transition-colors active:scale-95',
+                    'relative flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-[20px] px-1 text-[10.5px] font-bold transition-colors active:scale-95',
                     active
                       ? 'text-white'
                       : 'text-slate-500 hover:text-[#111318]',
@@ -361,12 +514,49 @@ export function AdminShell({
                       </span>
                     )}
                   </span>
-                  <span className="relative z-10 leading-none truncate max-w-full">
+                  <span className="relative z-10 leading-none whitespace-nowrap">
                     {item.mobileLabel}
                   </span>
                 </Link>
               );
             })}
+
+            {/* 5th Slot: "Thêm" (API & Log, Thể lệ, Trang thí sinh, Đăng xuất) */}
+            <button
+              type="button"
+              data-testid="admin-mobile-more-btn"
+              aria-expanded={moreMenuOpen}
+              onClick={() => setMoreMenuOpen((v) => !v)}
+              className={cn(
+                'relative flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-[20px] px-1 text-[10.5px] font-bold transition-colors active:scale-95 cursor-pointer',
+                isMoreRouteActive
+                  ? 'text-white'
+                  : 'text-slate-500 hover:text-[#111318]',
+              )}
+            >
+              {isMoreRouteActive && (
+                <motion.span
+                  layoutId="admin-mobile-bottom-pill"
+                  transition={{
+                    type: 'spring',
+                    stiffness: 420,
+                    damping: 32,
+                    mass: 0.72,
+                  }}
+                  className="absolute inset-0 rounded-[20px] bg-[#111318] shadow-sm"
+                />
+              )}
+              <span className="relative z-10 flex items-center justify-center">
+                {moreMenuOpen ? (
+                  <X className="h-[18px] w-[18px]" />
+                ) : (
+                  <LayoutGrid className="h-[18px] w-[18px]" />
+                )}
+              </span>
+              <span className="relative z-10 leading-none whitespace-nowrap">
+                Thêm
+              </span>
+            </button>
           </div>
         </nav>
       </LayoutGroup>

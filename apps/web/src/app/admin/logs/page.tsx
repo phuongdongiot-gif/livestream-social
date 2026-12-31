@@ -449,9 +449,10 @@ export default function AdminLogsPage() {
                 <p className="text-2xl sm:text-3xl font-black text-[#111318] tabular-nums leading-none">
                   {formatNumber(overview?.ai.totalCalls ?? 0)}
                 </p>
-                <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs font-semibold text-indigo-950/75 tabular-nums truncate">
-                  Hôm nay: <strong>{formatNumber(overview?.ai.callsToday ?? 0)}</strong> •{' '}
-                  <strong>{overview?.ai.successRate ?? 100}%</strong>
+                <p className="mt-1.5 sm:mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs font-semibold text-indigo-950/75 tabular-nums">
+                  <span>Hôm nay: <strong>{formatNumber(overview?.ai.callsToday ?? 0)}</strong></span>
+                  <span>•</span>
+                  <span><strong>{overview?.ai.successRate ?? 100}%</strong> OK</span>
                 </p>
               </div>
             </div>
@@ -470,9 +471,10 @@ export default function AdminLogsPage() {
                 <p className="text-2xl sm:text-3xl font-black text-[#111318] tabular-nums leading-none">
                   {formatNumber(overview?.ai.totalTokens ?? 0)}
                 </p>
-                <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs font-semibold text-emerald-950/75 tabular-nums truncate">
-                  In: <strong>{formatNumber(overview?.ai.totalPromptTokens ?? 0)}</strong> • Out:{' '}
-                  <strong>{formatNumber(overview?.ai.totalCompletionTokens ?? 0)}</strong>
+                <p className="mt-1.5 sm:mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs font-semibold text-emerald-950/75 tabular-nums">
+                  <span>In: <strong>{formatNumber(overview?.ai.totalPromptTokens ?? 0)}</strong></span>
+                  <span>•</span>
+                  <span>Out: <strong>{formatNumber(overview?.ai.totalCompletionTokens ?? 0)}</strong></span>
                 </p>
               </div>
             </div>
@@ -491,9 +493,10 @@ export default function AdminLogsPage() {
                 <p className="text-2xl sm:text-3xl font-black text-[#111318] tabular-nums leading-none truncate">
                   {formatUsd(overview?.ai.estimatedCostUsdTotal ?? 0)}
                 </p>
-                <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs font-semibold text-amber-950/75 tabular-nums truncate">
-                  ≈ <strong>{formatNumber(overview?.ai.estimatedCostVndTotal ?? 0)}₫</strong> •{' '}
-                  <strong>{formatNumber(overview?.ai.avgLatencyMs ?? 0)}ms</strong>
+                <p className="mt-1.5 sm:mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs font-semibold text-amber-950/75 tabular-nums">
+                  <span>≈ <strong>{formatNumber(overview?.ai.estimatedCostVndTotal ?? 0)}₫</strong></span>
+                  <span>•</span>
+                  <span><strong>{formatNumber(overview?.ai.avgLatencyMs ?? 0)}ms</strong></span>
                 </p>
               </div>
             </div>
@@ -512,18 +515,23 @@ export default function AdminLogsPage() {
                 <p className="text-2xl sm:text-3xl font-black text-[#111318] tabular-nums leading-none">
                   {formatNumber(overview?.api.totalRequests ?? 0)}
                 </p>
-                <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs font-semibold text-sky-950/75 tabular-nums truncate">
-                  Nay: <strong>{formatNumber(overview?.api.requestsToday ?? 0)}</strong> •{' '}
-                  <strong>{overview?.api.avgResponseMs ?? 0}ms</strong> • Lỗi:{' '}
-                  <strong
-                    className={
-                      (overview?.api.totalErrorRequests ?? 0) > 0
-                        ? 'text-rose-600'
-                        : ''
-                    }
-                  >
-                    {formatNumber(overview?.api.totalErrorRequests ?? 0)}
-                  </strong>
+                <p className="mt-1.5 sm:mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs font-semibold text-sky-950/75 tabular-nums">
+                  <span>Nay: <strong>{formatNumber(overview?.api.requestsToday ?? 0)}</strong></span>
+                  <span>•</span>
+                  <span><strong>{overview?.api.avgResponseMs ?? 0}ms</strong></span>
+                  <span>•</span>
+                  <span>
+                    Lỗi:{' '}
+                    <strong
+                      className={
+                        (overview?.api.totalErrorRequests ?? 0) > 0
+                          ? 'text-rose-600'
+                          : ''
+                      }
+                    >
+                      {formatNumber(overview?.api.totalErrorRequests ?? 0)}
+                    </strong>
+                  </span>
                 </p>
               </div>
             </div>

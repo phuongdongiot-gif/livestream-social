@@ -320,28 +320,28 @@ export default function MySubmissionsPage() {
               </div>
             )}
 
-            <div className="grid grid-cols-3 gap-3 text-sm">
-              <div className="rounded-2xl bg-[#FFF9F0] p-3 border border-[#4E1313]/10">
-                <p className="text-xs font-bold text-[#4E1313]/60 flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5" /> Thời lượng
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 text-sm">
+              <div className="rounded-2xl bg-[#FFF9F0] p-2.5 sm:p-3 border border-[#4E1313]/10">
+                <p className="text-[11px] sm:text-xs font-bold text-[#4E1313]/60 flex items-center gap-1 whitespace-nowrap">
+                  <Clock className="h-3.5 w-3.5 shrink-0" /> Thời lượng
                 </p>
-                <p className="font-black text-[#4E1313] mt-0.5 tabular-nums">
+                <p className="font-black text-[#4E1313] mt-0.5 tabular-nums text-xs sm:text-sm">
                   {formatDuration(selected.durationMinutes)}
                 </p>
               </div>
-              <div className="rounded-2xl bg-[#9CE2EB]/30 p-3 border border-[#4E1313]/10">
-                <p className="text-xs font-bold text-[#4E1313]/60 flex items-center gap-1">
-                  <Eye className="h-3.5 w-3.5" /> Lượt xem
+              <div className="rounded-2xl bg-[#9CE2EB]/30 p-2.5 sm:p-3 border border-[#4E1313]/10">
+                <p className="text-[11px] sm:text-xs font-bold text-[#4E1313]/60 flex items-center gap-1 whitespace-nowrap">
+                  <Eye className="h-3.5 w-3.5 shrink-0" /> Lượt xem
                 </p>
-                <p className="font-black text-[#4E1313] mt-0.5 tabular-nums">
+                <p className="font-black text-[#4E1313] mt-0.5 tabular-nums text-xs sm:text-sm">
                   {formatNumber(selected.viewsCount)}
                 </p>
               </div>
-              <div className="rounded-2xl bg-[#FF9EC9]/30 p-3 border border-[#4E1313]/10">
-                <p className="text-xs font-bold text-[#4E1313]/60 flex items-center gap-1">
-                  <Heart className="h-3.5 w-3.5" /> Tương tác
+              <div className="rounded-2xl bg-[#FF9EC9]/30 p-2.5 sm:p-3 border border-[#4E1313]/10">
+                <p className="text-[11px] sm:text-xs font-bold text-[#4E1313]/60 flex items-center gap-1 whitespace-nowrap">
+                  <Heart className="h-3.5 w-3.5 shrink-0" /> Tương tác
                 </p>
-                <p className="font-black text-[#4E1313] mt-0.5 tabular-nums">
+                <p className="font-black text-[#4E1313] mt-0.5 tabular-nums text-xs sm:text-sm">
                   {formatNumber(selected.interactionsCount)}
                 </p>
               </div>
